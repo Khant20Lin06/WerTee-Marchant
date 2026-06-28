@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -40,7 +41,7 @@ class _MessagingScreenState extends ConsumerState<MessagingScreen> {
                   onRefresh: notifier.load,
                 ),
               ),
-              const VerticalDivider(width: 1, color: AppColors.border),
+              VerticalDivider(width: 1, color: context.appColors.border),
               Expanded(
                 child: _active == null
                     ? const _SelectPrompt()
@@ -82,8 +83,9 @@ class _ConversationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
-      color: AppColors.cardWhite,
+      color: c.card,
       child: Column(children: [
         // Search bar (UI only — filter locally)
         Padding(
@@ -93,19 +95,19 @@ class _ConversationList extends StatelessWidget {
             decoration: InputDecoration(
               hintText: 'Search…',
               hintStyle: AppTextStyles.meta,
-              prefixIcon: const Icon(Icons.search_rounded,
-                  size: 18, color: AppColors.textMuted),
+              prefixIcon: Icon(Icons.search_rounded,
+                  size: 18, color: c.textMuted),
               filled: true,
-              fillColor: AppColors.surface1,
+              fillColor: c.subtle,
               contentPadding:
                   const EdgeInsets.symmetric(vertical: Spacing.xs),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: c.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: c.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(Spacing.radiusMd),
@@ -115,13 +117,13 @@ class _ConversationList extends StatelessWidget {
             ),
           ),
         ),
-        const Divider(height: 1, color: AppColors.border),
-        Expanded(child: _buildList()),
+        Divider(height: 1, color: c.border),
+        Expanded(child: _buildList(c)),
       ]),
     );
   }
 
-  Widget _buildList() {
+  Widget _buildList(AppColorSet c) {
     if (state.isLoading && state.conversations.isEmpty) {
       return const Center(
           child: CircularProgressIndicator(color: AppColors.primary));
@@ -129,8 +131,8 @@ class _ConversationList extends StatelessWidget {
     if (state.errorMessage != null && state.conversations.isEmpty) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.wifi_off_rounded,
-              size: 40, color: AppColors.textMuted),
+          Icon(Icons.wifi_off_rounded,
+              size: 40, color: c.textMuted),
           const SizedBox(height: Spacing.sm),
           Text(state.errorMessage!, style: AppTextStyles.meta),
           TextButton(onPressed: onRefresh, child: const Text('Retry')),
@@ -141,7 +143,7 @@ class _ConversationList extends StatelessWidget {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.chat_bubble_outline_rounded,
-              size: 40, color: AppColors.textMuted.withAlpha(120)),
+              size: 40, color: c.textMuted.withAlpha(120)),
           const SizedBox(height: Spacing.sm),
           const Text('No conversations', style: AppTextStyles.meta),
         ]),
@@ -153,7 +155,7 @@ class _ConversationList extends StatelessWidget {
       child: ListView.separated(
         itemCount: state.conversations.length,
         separatorBuilder: (_, __) =>
-            const Divider(height: 1, indent: 68, color: AppColors.border),
+            Divider(height: 1, indent: 68, color: c.border),
         itemBuilder: (_, i) {
           final c = state.conversations[i];
           return _ConversationTile(
@@ -203,7 +205,7 @@ class _ConversationTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        color: isActive ? AppColors.primarySurface : Colors.transparent,
+        color: isActive ? context.appColors.brandMuted : Colors.transparent,
         padding: const EdgeInsets.symmetric(
             horizontal: Spacing.md, vertical: Spacing.sm),
         child: Row(children: [
@@ -259,7 +261,7 @@ class _ConversationTile extends StatelessWidget {
                       child: Center(
                         child: Text('${c.unreadCount}',
                             style: AppTextStyles.eyebrow.copyWith(
-                              color: AppColors.cardWhite,
+                              color: Colors.white,
                               fontSize: 9,
                             )),
                       ),
@@ -352,7 +354,7 @@ class _ChatPaneState extends ConsumerState<_ChatPane> {
         Container(
           padding: const EdgeInsets.symmetric(
               horizontal: Spacing.md, vertical: Spacing.xs),
-          color: AppColors.dangerBg,
+          color: context.appColors.dangerBg,
           child: Text(state.errorMessage!,
               style:
                   AppTextStyles.meta.copyWith(color: AppColors.danger)),
@@ -381,16 +383,16 @@ class _ChatHeader extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(
           horizontal: Spacing.md, vertical: Spacing.sm),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: context.appColors.card,
+        border: Border(bottom: BorderSide(color: context.appColors.border)),
       ),
       child: Row(children: [
         if (onBack != null) ...[
           GestureDetector(
             onTap: onBack,
-            child: const Icon(Icons.arrow_back_rounded,
-                size: 20, color: AppColors.textPrimary),
+            child: Icon(Icons.arrow_back_rounded,
+                size: 20, color: context.appColors.textPrimary),
           ),
           const SizedBox(width: Spacing.sm),
         ],
@@ -419,6 +421,7 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final own = message.isOwnMessage;
+    final c = context.appColors;
     return Align(
       alignment: own ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -429,10 +432,9 @@ class _Bubble extends StatelessWidget {
           maxWidth: MediaQuery.of(context).size.width * 0.7,
         ),
         decoration: BoxDecoration(
-          color: own ? AppColors.primary : AppColors.cardWhite,
+          color: own ? AppColors.primary : c.card,
           borderRadius: BorderRadius.circular(Spacing.radiusMd),
-          border:
-              own ? null : Border.all(color: AppColors.border),
+          border: own ? null : Border.all(color: c.border),
         ),
         child: Column(
           crossAxisAlignment:
@@ -452,10 +454,10 @@ class _Bubble extends StatelessWidget {
               message.isDeleted ? '(deleted)' : message.body,
               style: AppTextStyles.body.copyWith(
                 color: own
-                    ? AppColors.cardWhite
+                    ? Colors.white
                     : message.isDeleted
-                        ? AppColors.textMuted
-                        : AppColors.textPrimary,
+                        ? c.textMuted
+                        : c.textPrimary,
                 fontSize: 13,
                 fontStyle: message.isDeleted
                     ? FontStyle.italic
@@ -467,9 +469,7 @@ class _Bubble extends StatelessWidget {
               DateFormat('HH:mm').format(message.createdAt),
               style: AppTextStyles.meta.copyWith(
                 fontSize: 9,
-                color: own
-                    ? AppColors.cardWhite.withAlpha(160)
-                    : AppColors.textMuted,
+                color: own ? Colors.white.withAlpha(160) : c.textMuted,
               ),
             ),
           ],
@@ -491,11 +491,12 @@ class _ChatInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border(top: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: c.card,
+        border: Border(top: BorderSide(color: c.border)),
       ),
       child: Row(children: [
         Expanded(
@@ -508,18 +509,16 @@ class _ChatInput extends StatelessWidget {
               hintText: 'Type a message…',
               hintStyle: AppTextStyles.meta,
               filled: true,
-              fillColor: AppColors.surface1,
+              fillColor: c.subtle,
               contentPadding: const EdgeInsets.symmetric(
                   horizontal: Spacing.md, vertical: Spacing.sm),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                borderSide:
-                    const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: c.border),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                borderSide:
-                    const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: c.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(Spacing.radiusMd),
@@ -536,10 +535,8 @@ class _ChatInput extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color:
-                  isSending ? AppColors.textMuted : AppColors.primary,
-              borderRadius:
-                  BorderRadius.circular(Spacing.radiusMd),
+              color: isSending ? c.textMuted : AppColors.primary,
+              borderRadius: BorderRadius.circular(Spacing.radiusMd),
             ),
             child: isSending
                 ? const Center(
@@ -551,7 +548,7 @@ class _ChatInput extends StatelessWidget {
                     ),
                   )
                 : const Icon(Icons.send_rounded,
-                    size: 18, color: AppColors.cardWhite),
+                    size: 18, color: Colors.white),
           ),
         ),
       ]),
@@ -568,13 +565,12 @@ class _SelectPrompt extends StatelessWidget {
     return Center(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.chat_bubble_outline_rounded,
-            size: 56, color: AppColors.textMuted.withAlpha(120)),
+            size: 56, color: context.appColors.textMuted.withAlpha(120)),
         const SizedBox(height: Spacing.base),
         const Text('Select a conversation',
             style: AppTextStyles.sectionHead),
         Text('Choose from the list on the left.',
-            style:
-                AppTextStyles.body.copyWith(color: AppColors.textMuted)),
+            style: AppTextStyles.body.copyWith(color: context.appColors.textMuted)),
       ]),
     );
   }

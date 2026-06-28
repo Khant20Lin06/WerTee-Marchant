@@ -146,6 +146,7 @@ class MerchantOrderDetail {
     required this.customer,
     required this.items,
     this.branchName = '',
+    this.deliveryType,
     this.specialNote,
     this.deliveryAddress,
     this.timeline = const [],
@@ -159,9 +160,12 @@ class MerchantOrderDetail {
   final MerchantOrderCustomer customer;
   final List<OrderDetailItem> items;
   final String branchName;
+  final String? deliveryType;
   final String? specialNote;
   final OrderDeliveryAddress? deliveryAddress;
   final List<OrderTimelineEntry> timeline;
+
+  bool get isPickup => deliveryType?.toUpperCase() == 'PICKUP';
 
   String get displayStatus {
     switch (status.toUpperCase()) {
@@ -195,6 +199,7 @@ class MerchantOrderDetail {
           DateTime.now(),
       branchName:  ((j['branch'] as Map<String, dynamic>?)?['branchName'])
               as String? ?? '',
+      deliveryType: j['deliveryType'] as String?,
       specialNote: j['specialNote'] as String?,
       customer: MerchantOrderCustomer(
         fullName: customer['fullName'] as String? ?? 'Customer',
@@ -247,6 +252,7 @@ class MerchantOrder {
     required this.customer,
     required this.items,
     this.branchName = '',
+    this.deliveryType,
     this.specialNote,
   });
 
@@ -258,7 +264,10 @@ class MerchantOrder {
   final MerchantOrderCustomer customer;
   final List<MerchantOrderItem> items;
   final String branchName;
+  final String? deliveryType;
   final String? specialNote;
+
+  bool get isPickup => deliveryType?.toUpperCase() == 'PICKUP';
 
   String get displayStatus {
     switch (status.toUpperCase()) {

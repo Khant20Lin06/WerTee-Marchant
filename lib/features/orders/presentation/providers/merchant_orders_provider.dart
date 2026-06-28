@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/di/providers.dart';
 import '../../../../core/errors/error_mapper.dart';
+import '../../../../core/services/order_socket_service.dart';
+import '../../../../core/storage/token_storage.dart';
 import '../../../../shared/providers/active_branch_provider.dart';
 import '../../data/datasources/merchant_orders_remote_data_source.dart';
 import '../../domain/entities/merchant_order.dart';
@@ -83,19 +87,74 @@ class OrderListState {
 
 final merchantOrdersControllerProvider =
     StateNotifierProvider<MerchantOrdersController, OrderListState>((ref) {
-  final ds       = ref.watch(merchantOrdersDataSourceProvider);
-  final branchId = ref.watch(activeBranchIdProvider).valueOrNull ?? '';
-  return MerchantOrdersController(ds, branchId: branchId);
+  final ds           = ref.watch(merchantOrdersDataSourceProvider);
+  final branchId     = ref.watch(activeBranchIdProvider).valueOrNull ?? '';
+  final wsBaseUrl    = ref.watch(wsBaseUrlProvider);
+  final tokenStorage = ref.watch(tokenStorageProvider);
+  return MerchantOrdersController(
+    ds,
+    branchId: branchId,
+    wsBaseUrl: wsBaseUrl,
+    tokenStorage: tokenStorage,
+  );
 });
 
 class MerchantOrdersController extends StateNotifier<OrderListState> {
-  MerchantOrdersController(this._ds, {required this.branchId})
-      : super(const OrderListState()) {
+  MerchantOrdersController(
+    this._ds, {
+    required this.branchId,
+    required String wsBaseUrl,
+    required TokenStorage tokenStorage,
+  })  : _wsBaseUrl = wsBaseUrl,
+        _tokenStorage = tokenStorage,
+        super(const OrderListState()) {
     load();
+    _pollTimer = Timer.periodic(const Duration(seconds: 30), (_) => _silentLoad());
+    _connectSocket();
   }
 
   final MerchantOrdersRemoteDataSource _ds;
   final String branchId;
+  final String _wsBaseUrl;
+  final TokenStorage _tokenStorage;
+  Timer? _pollTimer;
+  OrderSocketService? _socketService;
+  StreamSubscription<String>? _socketSub;
+
+  Future<void> _connectSocket() async {
+    final token = await _tokenStorage.getAccessToken();
+    if (token == null || token.isEmpty || !mounted) return;
+
+    _socketService = OrderSocketService(
+      wsBaseUrl: _wsBaseUrl,
+      accessToken: token,
+    );
+    _socketService!.connect();
+
+    _socketSub = _socketService!.orderUpdates.listen((_) {
+      if (mounted) _silentLoad();
+    });
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    _socketSub?.cancel();
+    _socketService?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _silentLoad() async {
+    if (!mounted) return;
+    try {
+      final orders = await _ds.listOrders(
+        branchId: branchId.isEmpty ? null : branchId,
+      );
+      if (mounted) state = state.copyWith(orders: orders);
+    } catch (_) {
+      // silent — don't show error during background polling
+    }
+  }
 
   Future<void> load() async {
     state = state.copyWith(isLoading: true, clearError: true);
@@ -164,6 +223,15 @@ class MerchantOrdersController extends StateNotifier<OrderListState> {
   Future<void> rejectWithReason(String orderId, String reason) async {
     try {
       await _ds.rejectOrder(orderId, reason: reason);
+      await load();
+    } catch (e) {
+      state = state.copyWith(errorMessage: mapError(e).message);
+    }
+  }
+
+  Future<void> confirmPickup(String orderId) async {
+    try {
+      await _ds.confirmPickup(orderId);
       await load();
     } catch (e) {
       state = state.copyWith(errorMessage: mapError(e).message);

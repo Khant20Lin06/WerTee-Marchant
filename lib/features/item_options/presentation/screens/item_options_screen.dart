@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../shared/widgets/app_error_banner.dart';
@@ -29,14 +32,14 @@ class ItemOptionsScreen extends ConsumerWidget {
     final notifier =
         ref.read(itemOptionsControllerProvider(key).notifier);
 
+    final c = context.appColors;
     return Scaffold(
-      backgroundColor: AppColors.appBackground,
+      backgroundColor: c.bg,
       appBar: AppBar(
-        backgroundColor: AppColors.cardWhite,
+        backgroundColor: c.card,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded,
-              color: AppColors.textPrimary),
+          icon: Icon(Icons.arrow_back_rounded, color: c.textPrimary),
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Column(
@@ -59,6 +62,29 @@ class ItemOptionsScreen extends ConsumerWidget {
                       color: AppColors.primary, strokeWidth: 2),
                 ),
               ),
+            ),
+          // Show Combinations button only when variant groups exist
+          if (state.groups
+              .any((g) => g.kind == OptionGroupKind.variantSelector))
+            TextButton.icon(
+              onPressed: () {
+                final variantGroups = state.groups
+                    .where(
+                        (g) => g.kind == OptionGroupKind.variantSelector)
+                    .toList();
+                context.push(
+                  '${RouteNames.variantCombinations}'
+                  '?branchId=$branchId'
+                  '&itemId=$itemId'
+                  '&itemName=${Uri.encodeComponent(itemName)}',
+                  extra: variantGroups,
+                );
+              },
+              icon: const Icon(Icons.grid_view_rounded,
+                  size: 16, color: AppColors.primary),
+              label: const Text('Combinations',
+                  style: TextStyle(
+                      color: AppColors.primary, fontSize: 12)),
             ),
         ],
       ),
@@ -99,7 +125,7 @@ class ItemOptionsScreen extends ConsumerWidget {
             ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.cardWhite,
+        foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Group'),
         onPressed: () => _showGroupSheet(context, notifier, null),
@@ -160,9 +186,9 @@ class _GroupCard extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(
           Spacing.screenH, Spacing.sm, Spacing.screenH, 0),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.appColors.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -217,7 +243,7 @@ class _GroupCard extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: 6, vertical: 1),
                   decoration: BoxDecoration(
-                    color: AppColors.dangerBg,
+                    color: context.appColors.dangerBg,
                     borderRadius:
                         BorderRadius.circular(Spacing.radiusPill),
                   ),
@@ -240,7 +266,7 @@ class _GroupCard extends StatelessWidget {
               ),
             ]),
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: context.appColors.border),
           // Options list
           ...group.options.map((opt) => _OptionRow(
                 option: opt,
@@ -345,10 +371,10 @@ class _OptionRow extends StatelessWidget {
         ? 'Free'
         : '+${option.priceDelta.toStringAsFixed(0)} Ks';
 
+    final c = context.appColors;
     return Container(
-      decoration: const BoxDecoration(
-        border:
-            Border(bottom: BorderSide(color: AppColors.border, width: 0.5)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.border, width: 0.5)),
       ),
       child: ListTile(
         dense: true,
@@ -357,9 +383,7 @@ class _OptionRow extends StatelessWidget {
         title: Text(
           option.name,
           style: AppTextStyles.body.copyWith(
-            color: option.isActive
-                ? AppColors.textPrimary
-                : AppColors.textMuted,
+            color: option.isActive ? c.textPrimary : c.textMuted,
           ),
         ),
         subtitle: Row(children: [
@@ -375,15 +399,13 @@ class _OptionRow extends StatelessWidget {
               size: 12,
               color: option.isLowStock
                   ? AppColors.warning
-                  : AppColors.textMuted,
+                  : c.textMuted,
             ),
             const SizedBox(width: 2),
             Text(
               '${option.stockQuantity ?? 0} in stock',
               style: AppTextStyles.meta.copyWith(
-                color: option.isLowStock
-                    ? AppColors.warning
-                    : AppColors.textMuted,
+                color: option.isLowStock ? AppColors.warning : c.textMuted,
               ),
             ),
           ],
@@ -396,8 +418,8 @@ class _OptionRow extends StatelessWidget {
                 notifier.toggleOption(groupId, option.optionId, v),
           ),
           IconButton(
-            icon: const Icon(Icons.edit_outlined,
-                size: 16, color: AppColors.textMuted),
+            icon: Icon(Icons.edit_outlined,
+                size: 16, color: c.textMuted),
             onPressed: () => _showOptionSheet(context),
           ),
           IconButton(
@@ -508,9 +530,9 @@ class _GroupSheetState extends State<_GroupSheet> {
       padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardWhite,
-          borderRadius: BorderRadius.vertical(
+        decoration: BoxDecoration(
+          color: context.appColors.card,
+          borderRadius: const BorderRadius.vertical(
               top: Radius.circular(Spacing.radiusLg)),
         ),
         padding: const EdgeInsets.all(Spacing.lg),
@@ -582,7 +604,7 @@ class _GroupSheetState extends State<_GroupSheet> {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.cardWhite,
+                  foregroundColor: Colors.white,
                   padding:
                       const EdgeInsets.symmetric(vertical: Spacing.md),
                   shape: RoundedRectangleBorder(
@@ -661,9 +683,9 @@ class _OptionSheetState extends State<_OptionSheet> {
       padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardWhite,
-          borderRadius: BorderRadius.vertical(
+        decoration: BoxDecoration(
+          color: context.appColors.card,
+          borderRadius: const BorderRadius.vertical(
               top: Radius.circular(Spacing.radiusLg)),
         ),
         padding: const EdgeInsets.all(Spacing.lg),
@@ -710,7 +732,7 @@ class _OptionSheetState extends State<_OptionSheet> {
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.cardWhite,
+                  foregroundColor: Colors.white,
                   padding:
                       const EdgeInsets.symmetric(vertical: Spacing.md),
                   shape: RoundedRectangleBorder(
@@ -751,19 +773,16 @@ class _KindChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(
             horizontal: Spacing.md, vertical: Spacing.sm),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surface1,
+          color: selected ? AppColors.primary : context.appColors.subtle,
           borderRadius: BorderRadius.circular(Spacing.radiusMd),
           border: Border.all(
-            color:
-                selected ? AppColors.primary : AppColors.border,
+            color: selected ? AppColors.primary : context.appColors.border,
           ),
         ),
         child: Text(
           label,
           style: AppTextStyles.body.copyWith(
-            color: selected
-                ? AppColors.cardWhite
-                : AppColors.textSecondary,
+            color: selected ? Colors.white : context.appColors.textSecondary,
             fontWeight:
                 selected ? FontWeight.w600 : FontWeight.normal,
           ),
@@ -820,15 +839,13 @@ class _StepBtn extends StatelessWidget {
         width: 32,
         height: 32,
         decoration: BoxDecoration(
-          color: onTap == null ? AppColors.surface1 : AppColors.primarySurface,
+          color: onTap == null ? context.appColors.subtle : context.appColors.brandMuted,
           borderRadius: BorderRadius.circular(Spacing.radiusSm),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: context.appColors.border),
         ),
         child: Icon(icon,
             size: 16,
-            color: onTap == null
-                ? AppColors.textMuted
-                : AppColors.primary),
+            color: onTap == null ? context.appColors.textMuted : AppColors.primary),
       ),
     );
   }
@@ -843,21 +860,20 @@ class _EmptyState extends StatelessWidget {
     return Center(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.tune_rounded,
-            size: 56, color: AppColors.textMuted.withAlpha(120)),
+            size: 56, color: context.appColors.textMuted.withAlpha(120)),
         const SizedBox(height: Spacing.base),
         const Text('No option groups yet',
             style: AppTextStyles.sectionHead),
         Text(
           'Add sizes, variants, or add-ons\ncustomers can choose from.',
           textAlign: TextAlign.center,
-          style:
-              AppTextStyles.body.copyWith(color: AppColors.textMuted),
+          style: AppTextStyles.body.copyWith(color: context.appColors.textMuted),
         ),
         const SizedBox(height: Spacing.lg),
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,
-            foregroundColor: AppColors.cardWhite,
+            foregroundColor: Colors.white,
           ),
           onPressed: onAdd,
           icon: const Icon(Icons.add_rounded),

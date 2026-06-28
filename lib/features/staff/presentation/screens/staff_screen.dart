@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -10,11 +11,37 @@ import '../../../../shared/widgets/merchant_sidebar.dart';
 import '../../domain/entities/staff_member.dart';
 import '../providers/staff_provider.dart';
 
-class StaffScreen extends ConsumerWidget {
+class StaffScreen extends ConsumerStatefulWidget {
   const StaffScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<StaffScreen> createState() => _StaffScreenState();
+}
+
+class _StaffScreenState extends ConsumerState<StaffScreen> {
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      ref.read(staffControllerProvider.notifier).loadMore();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(staffControllerProvider);
 
     return ResponsiveScaffold(
@@ -47,18 +74,31 @@ class StaffScreen extends ConsumerWidget {
                         onRefresh: () =>
                             ref.read(staffControllerProvider.notifier).load(),
                         child: ListView.separated(
+                          controller: _scrollController,
                           padding: const EdgeInsets.all(Spacing.base),
-                          itemCount: state.members.length,
+                          itemCount: state.members.length + (state.hasMore ? 1 : 0),
                           separatorBuilder: (_, __) =>
                               const SizedBox(height: Spacing.sm),
-                          itemBuilder: (_, i) => _StaffCard(
-                            member: state.members[i],
-                            onToggleActive: (activate) => ref
-                                .read(staffControllerProvider.notifier)
-                                .toggleActive(state.members[i].id, activate),
-                            onRemove: () => _confirmRemove(
-                                context, ref, state.members[i]),
-                          ),
+                          itemBuilder: (_, i) {
+                            if (i == state.members.length) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(
+                                    vertical: Spacing.base),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                      color: AppColors.primary, strokeWidth: 2),
+                                ),
+                              );
+                            }
+                            return _StaffCard(
+                              member: state.members[i],
+                              onToggleActive: (activate) => ref
+                                  .read(staffControllerProvider.notifier)
+                                  .toggleActive(state.members[i].id, activate),
+                              onRemove: () => _confirmRemove(
+                                  context, ref, state.members[i]),
+                            );
+                          },
                         ),
                       ),
           ),
@@ -76,8 +116,7 @@ class StaffScreen extends ConsumerWidget {
     );
   }
 
-  void _confirmRemove(
-      BuildContext context, WidgetRef ref, StaffMember member) {
+  void _confirmRemove(BuildContext context, WidgetRef ref, StaffMember member) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -111,14 +150,15 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(Spacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.people_outline_rounded,
-                size: 56, color: AppColors.textMuted),
+            Icon(Icons.people_outline_rounded,
+                size: 56, color: c.textMuted),
             const SizedBox(height: Spacing.base),
             const Text('No staff members', style: AppTextStyles.sectionHead),
             const SizedBox(height: Spacing.xs),
@@ -155,18 +195,19 @@ class _StaffCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: AppColors.primarySurface,
+            backgroundColor: c.brandMuted,
             child: Text(
               member.displayName.isNotEmpty
                   ? member.displayName[0].toUpperCase()
@@ -184,7 +225,7 @@ class _StaffCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(member.phone,
                     style: AppTextStyles.meta
-                        .copyWith(color: AppColors.textSecondary)),
+                        .copyWith(color: c.textSecondary)),
                 const SizedBox(height: Spacing.xs),
                 Row(
                   children: [
@@ -197,8 +238,8 @@ class _StaffCard extends StatelessWidget {
             ),
           ),
           PopupMenuButton<_StaffAction>(
-            icon: const Icon(Icons.more_vert_rounded,
-                size: 18, color: AppColors.textMuted),
+            icon: Icon(Icons.more_vert_rounded,
+                size: 18, color: c.textMuted),
             onSelected: (action) {
               switch (action) {
                 case _StaffAction.activate:
@@ -327,10 +368,10 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
         bottom: MediaQuery.of(context).viewInsets.bottom,
       ),
       child: Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardWhite,
+        decoration: BoxDecoration(
+          color: context.appColors.card,
           borderRadius:
-              BorderRadius.vertical(top: Radius.circular(Spacing.radiusLg)),
+              const BorderRadius.vertical(top: Radius.circular(Spacing.radiusLg)),
         ),
         padding: const EdgeInsets.fromLTRB(
             Spacing.lg, Spacing.md, Spacing.lg, Spacing.lg),
@@ -345,7 +386,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                   width: 36,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: AppColors.border,
+                    color: context.appColors.border,
                     borderRadius:
                         BorderRadius.circular(Spacing.radiusPill),
                   ),

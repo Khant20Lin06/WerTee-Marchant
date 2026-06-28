@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../shared/widgets/app_error_banner.dart';
@@ -41,8 +42,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(authControllerProvider);
 
+    final c = context.appColors;
     return Scaffold(
-      backgroundColor: AppColors.appBackground,
+      backgroundColor: c.bg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -81,7 +83,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         icon: Icon(
                           _obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                           size: 20,
-                          color: AppColors.textMuted,
+                          color: c.textMuted,
                         ),
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
@@ -103,7 +105,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: AppColors.cardWhite,
+                                  color: Colors.white,
                                 ),
                               )
                             : const Text('Sign in'),
@@ -116,7 +118,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         Text(
                           "Don't have an account? ",
                           style: AppTextStyles.body
-                              .copyWith(color: AppColors.textSecondary),
+                              .copyWith(color: c.textSecondary),
                         ),
                         GestureDetector(
                           onTap: () => context.go(RouteNames.register),
@@ -149,7 +151,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
       ),
       child: const Icon(Icons.storefront_rounded,
-          color: AppColors.cardWhite, size: 28),
+          color: Colors.white, size: 28),
     );
   }
 
@@ -162,6 +164,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     Widget? suffix,
     String? Function(String?)? validator,
   }) {
+    final c = context.appColors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -172,24 +175,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           keyboardType: keyboardType,
           obscureText: obscure,
           validator: validator,
-          style: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+          style: AppTextStyles.body.copyWith(color: c.textPrimary),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: AppTextStyles.body.copyWith(color: AppColors.textMuted),
+            hintStyle: AppTextStyles.body.copyWith(color: c.textMuted),
             suffixIcon: suffix,
             filled: true,
-            fillColor: AppColors.cardWhite,
+            fillColor: c.card,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: Spacing.base,
               vertical: Spacing.md,
             ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Spacing.radiusMd),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: c.border),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Spacing.radiusMd),
-              borderSide: const BorderSide(color: AppColors.border),
+              borderSide: BorderSide(color: c.border),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(Spacing.radiusMd),

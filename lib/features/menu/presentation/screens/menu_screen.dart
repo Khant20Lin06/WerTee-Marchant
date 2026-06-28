@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -28,7 +29,7 @@ class MenuScreen extends ConsumerWidget {
             child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (e, _) => Scaffold(
-        body: Center(child: Text(e.toString(), style: AppTextStyles.body)),
+        body: Center(child: Text(e.toString(), style: context.tsBody)),
       ),
       data: (branchId) => branchId.isEmpty
           ? const _NoBranch()
@@ -44,20 +45,20 @@ class _NoBranch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ResponsiveScaffold(
+    return ResponsiveScaffold(
       title: 'Menu Items',
-      sidebar: MerchantSidebar(),
+      sidebar: const MerchantSidebar(),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.store_mall_directory_outlined,
-                size: 56, color: AppColors.textMuted),
-            SizedBox(height: Spacing.base),
-            Text('No branch found', style: AppTextStyles.sectionHead),
-            SizedBox(height: Spacing.xs),
+                size: 56, color: context.appColors.textMuted),
+            const SizedBox(height: Spacing.base),
+            Text('No branch found', style: context.tsSectionHead),
+            const SizedBox(height: Spacing.xs),
             Text('Please set up a branch in Settings.',
-                style: AppTextStyles.body),
+                style: context.tsBody),
           ],
         ),
       ),
@@ -143,10 +144,10 @@ class _MenuBody extends ConsumerWidget {
     if (state.errorMessage != null && state.items.isEmpty) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.wifi_off_rounded,
-              size: 48, color: AppColors.textMuted),
+          Icon(Icons.wifi_off_rounded,
+              size: 48, color: context.appColors.textMuted),
           const SizedBox(height: Spacing.md),
-          Text(state.errorMessage!, style: AppTextStyles.body),
+          Text(state.errorMessage!, style: context.tsBody),
           const SizedBox(height: Spacing.md),
           OutlinedButton(onPressed: notifier.load, child: const Text('Retry')),
         ]),
@@ -156,12 +157,12 @@ class _MenuBody extends ConsumerWidget {
     if (items.isEmpty) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.restaurant_menu_rounded,
-              size: 56, color: AppColors.textMuted),
+          Icon(Icons.restaurant_menu_rounded,
+              size: 56, color: context.appColors.textMuted),
           const SizedBox(height: Spacing.base),
-          const Text('No items', style: AppTextStyles.sectionHead),
-          const Text('Tap + to add your first item.',
-              style: AppTextStyles.body),
+          Text('No items', style: context.tsSectionHead),
+          Text('Tap + to add your first item.',
+              style: context.tsBody),
           const SizedBox(height: Spacing.base),
           FilledButton.icon(
             onPressed: () => showMenuItemForm(context, branchId: branchId),
@@ -199,7 +200,7 @@ class _MenuBody extends ConsumerWidget {
             crossAxisCount: cols,
             crossAxisSpacing: Spacing.md,
             mainAxisSpacing: Spacing.md,
-            childAspectRatio: 2.6,
+            mainAxisExtent: 148,
           ),
           itemCount: items.length,
           itemBuilder: (ctx, i) => _MenuItemCard(
@@ -274,16 +275,15 @@ class _CategoryChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(
             horizontal: Spacing.md, vertical: 5),
         decoration: BoxDecoration(
-          color: active ? AppColors.primary : AppColors.cardWhite,
+          color: active ? AppColors.primary : context.appColors.card,
           borderRadius: BorderRadius.circular(Spacing.radiusPill),
           border: Border.all(
-              color: active ? AppColors.primary : AppColors.border),
+              color: active ? AppColors.primary : context.appColors.border),
         ),
         child: Text(
           label,
-          style: AppTextStyles.eyebrow.copyWith(
-            color:
-                active ? AppColors.cardWhite : AppColors.textSecondary,
+          style: context.tsEyebrow.copyWith(
+            color: active ? Colors.white : context.appColors.textSecondary,
             fontSize: 11,
           ),
         ),
@@ -307,153 +307,184 @@ class _MenuItemCard extends ConsumerWidget {
   @override
   Widget build(BuildContext ctx, WidgetRef ref) {
     final fmt = NumberFormat('#,###', 'en');
+    final c = ctx.appColors;
 
     return Container(
-      padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          // Thumbnail
-          ClipRRect(
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            child: item.imageUrl != null && item.imageUrl!.isNotEmpty
-                ? Image.network(
-                    item.imageUrl!,
-                    width: 54,
-                    height: 54,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => _placeholder(),
-                  )
-                : _placeholder(),
+        border: Border.all(color: c.border),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.primary.withAlpha(6),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
           ),
-          const SizedBox(width: Spacing.md),
-          // Info
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(item.name, style: AppTextStyles.cardTitle),
-                if (item.description != null &&
-                    item.description!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            // ── Thumbnail ────────────────────────────────────────────
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Spacing.radiusMd),
+              child: item.imageUrl != null && item.imageUrl!.isNotEmpty
+                  ? Image.network(
+                      item.imageUrl!,
+                      width: 64,
+                      height: 64,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _placeholder(ctx),
+                    )
+                  : _placeholder(ctx),
+            ),
+            const SizedBox(width: 12),
+
+            // ── Info (name / price / stock) ──────────────────────────
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
                   Text(
-                    item.description!,
-                    style: AppTextStyles.meta,
+                    item.name,
+                    style: ctx.tsCardTitle.copyWith(fontSize: 14),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  if (item.description != null &&
+                      item.description!.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      item.description!,
+                      style: ctx.tsMeta.copyWith(fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  const SizedBox(height: 4),
+                  Text(
+                    '${fmt.format(item.price)} MMK',
+                    style: ctx.tsPrice.copyWith(fontSize: 14),
+                  ),
+                  if (item.isStockTracked) ...[
+                    const SizedBox(height: 3),
+                    _StockBadge(item: item),
+                  ],
                 ],
-                const SizedBox(height: Spacing.xs),
-                Text('${fmt.format(item.price)} MMK',
-                    style: AppTextStyles.price),
-                if (item.isStockTracked) ...[
-                  const SizedBox(height: 2),
-                  _StockBadge(item: item),
-                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+
+            // ── Actions ──────────────────────────────────────────────
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                // Edit + Delete
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _IconBtn(
+                      icon: Icons.edit_rounded,
+                      color: AppColors.primary,
+                      bg: c.brandMuted,
+                      onTap: () async {
+                        final saved = await showMenuItemForm(
+                          context,
+                          branchId: branchId,
+                          existing: item,
+                        );
+                        if (saved && context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Item updated')),
+                          );
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 6),
+                    _IconBtn(
+                      icon: Icons.delete_outline_rounded,
+                      color: AppColors.danger,
+                      bg: c.dangerBg,
+                      onTap: () => _confirmDelete(ctx, ref),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+
+                // Options
+                GestureDetector(
+                  onTap: () => context.push(
+                    '${RouteNames.itemOptions}'
+                    '?branchId=$branchId'
+                    '&itemId=${item.itemId}'
+                    '&itemName=${Uri.encodeComponent(item.name)}',
+                  ),
+                  child: Container(
+                    height: 24,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: Spacing.sm),
+                    decoration: BoxDecoration(
+                      color: c.subtle,
+                      borderRadius:
+                          BorderRadius.circular(Spacing.radiusMd),
+                      border: Border.all(color: c.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.tune_rounded,
+                            size: 11, color: c.textSecondary),
+                        const SizedBox(width: 3),
+                        Text('Options',
+                            style: ctx.tsMeta.copyWith(
+                              fontSize: 10,
+                              color: c.textSecondary,
+                            )),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+
+                // Available toggle
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      item.isAvailable ? 'Available' : 'Off',
+                      style: ctx.tsMeta.copyWith(
+                        color: item.isAvailable
+                            ? AppColors.success
+                            : c.textMuted,
+                        fontSize: 10,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    SizedBox(
+                      width: 36,
+                      height: 20,
+                      child: FittedBox(
+                        fit: BoxFit.fill,
+                        child: Switch.adaptive(
+                          value: item.isAvailable,
+                          activeTrackColor: AppColors.primary,
+                          onChanged: (v) => ref
+                              .read(
+                                  menuControllerProvider(branchId).notifier)
+                              .toggleItem(item.itemId, v),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
-          ),
-          const SizedBox(width: Spacing.xs),
-          // Actions
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              // Edit + Delete row
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: () async {
-                      final saved = await showMenuItemForm(
-                        context,
-                        branchId: branchId,
-                        existing: item,
-                      );
-                      if (saved && context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Item updated')),
-                        );
-                      }
-                    },
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: AppColors.primarySurface,
-                        borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                      ),
-                      child: const Icon(Icons.edit_rounded,
-                          size: 14, color: AppColors.primary),
-                    ),
-                  ),
-                  const SizedBox(width: Spacing.xs),
-                  GestureDetector(
-                    onTap: () => _confirmDelete(ctx, ref),
-                    child: Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: AppColors.dangerBg,
-                        borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                      ),
-                      child: const Icon(Icons.delete_outline_rounded,
-                          size: 14, color: AppColors.danger),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: Spacing.xs),
-              // Options button
-              GestureDetector(
-                onTap: () => context.push(
-                  '${RouteNames.itemOptions}'
-                  '?branchId=$branchId'
-                  '&itemId=${item.itemId}'
-                  '&itemName=${Uri.encodeComponent(item.name)}',
-                ),
-                child: Container(
-                  height: 26,
-                  padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface1,
-                    borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.tune_rounded,
-                        size: 12, color: AppColors.textSecondary),
-                    SizedBox(width: 3),
-                    Text('Options',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: AppColors.textSecondary,
-                        )),
-                  ]),
-                ),
-              ),
-              const SizedBox(height: Spacing.xs),
-              // Availability toggle
-              Switch.adaptive(
-                value: item.isAvailable,
-                activeTrackColor: AppColors.primary,
-                onChanged: (v) => ref
-                    .read(menuControllerProvider(branchId).notifier)
-                    .toggleItem(item.itemId, v),
-              ),
-              Text(
-                item.isAvailable ? 'Available' : 'Unavailable',
-                style: AppTextStyles.meta.copyWith(
-                  color: item.isAvailable
-                      ? AppColors.success
-                      : AppColors.textMuted,
-                ),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -465,7 +496,6 @@ class _MenuItemCard extends ConsumerWidget {
         title: const Text('Delete item?'),
         content: Text(
           'Remove "${item.name}" from the menu? This cannot be undone.',
-          style: AppTextStyles.body,
         ),
         actions: [
           TextButton(
@@ -495,13 +525,42 @@ class _MenuItemCard extends ConsumerWidget {
     }
   }
 
-  Widget _placeholder() => Container(
+  Widget _placeholder(BuildContext ctx) => Container(
         width: 54,
         height: 54,
-        color: AppColors.surface2,
+        color: ctx.appColors.surface2,
         child: const Icon(Icons.fastfood_rounded,
             size: 24, color: AppColors.primary),
       );
+}
+
+class _IconBtn extends StatelessWidget {
+  const _IconBtn({
+    required this.icon,
+    required this.color,
+    required this.bg,
+    required this.onTap,
+  });
+  final IconData icon;
+  final Color color;
+  final Color bg;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(Spacing.radiusMd),
+        ),
+        child: Icon(icon, size: 13, color: color),
+      ),
+    );
+  }
 }
 
 class _StockBadge extends StatelessWidget {
@@ -512,7 +571,7 @@ class _StockBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final qty = item.stockQuantity;
     final color = item.isLowStock ? AppColors.warning : AppColors.success;
-    final bg = item.isLowStock ? AppColors.warningBg : AppColors.successBg;
+    final bg = item.isLowStock ? context.appColors.warningBg : context.appColors.successBg;
     final label = qty != null ? 'Stock: $qty' : 'Tracked';
 
     return Container(
@@ -523,7 +582,7 @@ class _StockBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: AppTextStyles.meta.copyWith(color: color, fontSize: 10),
+        style: context.tsMeta.copyWith(color: color, fontSize: 10),
       ),
     );
   }

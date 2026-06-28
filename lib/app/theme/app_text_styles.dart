@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
+import 'app_colors_ext.dart';
 
 class AppTextStyles {
   const AppTextStyles._();
 
+  // ── Static (light-only) — for use in const contexts or where context unavailable ──
   static const heading = TextStyle(
     fontFamily: 'Inter', fontSize: 22, fontWeight: FontWeight.w800,
     color: AppColors.textPrimary, letterSpacing: -0.66, height: 1.2,
@@ -44,4 +46,27 @@ class AppTextStyles {
     fontFamily: 'Inter', fontSize: 15, fontWeight: FontWeight.w700,
     color: AppColors.cardWhite, letterSpacing: 0.15,
   );
+}
+
+/// Theme-aware text styles. Use these instead of AppTextStyles constants
+/// whenever a BuildContext is available, so dark mode colors are applied.
+extension AppTextStylesContext on BuildContext {
+  TextStyle get tsHeading => AppTextStyles.heading.copyWith(
+        color: appColors.textPrimary);
+  TextStyle get tsTitle => AppTextStyles.title.copyWith(
+        color: appColors.textPrimary);
+  TextStyle get tsSectionHead => AppTextStyles.sectionHead.copyWith(
+        color: appColors.textPrimary);
+  TextStyle get tsCardTitle => AppTextStyles.cardTitle.copyWith(
+        color: appColors.textPrimary);
+  TextStyle get tsBody => AppTextStyles.body.copyWith(
+        color: appColors.textSecondary);
+  TextStyle get tsMeta => AppTextStyles.meta.copyWith(
+        color: appColors.textMuted);
+  TextStyle get tsPrice => AppTextStyles.price.copyWith(
+        color: appColors.textPrimary);
+  TextStyle get tsEyebrow => AppTextStyles.eyebrow.copyWith(
+        color: appColors.textMuted);
+  TextStyle get tsCaption => AppTextStyles.caption.copyWith(
+        color: appColors.textSecondary);
 }

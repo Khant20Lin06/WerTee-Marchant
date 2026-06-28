@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -10,11 +11,38 @@ import '../../../../shared/widgets/merchant_sidebar.dart';
 import '../../domain/entities/notification_item.dart';
 import '../providers/notifications_provider.dart';
 
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  final _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      ref.read(notificationsControllerProvider.notifier).loadMore();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state    = ref.watch(notificationsControllerProvider);
     final notifier = ref.read(notificationsControllerProvider.notifier);
 
@@ -28,12 +56,12 @@ class NotificationsScreen extends ConsumerWidget {
       body: RefreshIndicator(
         color: AppColors.primary,
         onRefresh: notifier.load,
-        child: _buildBody(state, notifier),
+        child: _buildBody(context, state, notifier),
       ),
     );
   }
 
-  Widget _buildBody(
+  Widget _buildBody(BuildContext context,
       NotificationsState state, NotificationsController notifier) {
     if (state.isLoading && state.items.isEmpty) {
       return const Center(
@@ -42,8 +70,8 @@ class NotificationsScreen extends ConsumerWidget {
     if (state.errorMessage != null && state.items.isEmpty) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.wifi_off_rounded,
-              size: 48, color: AppColors.textMuted),
+          Icon(Icons.wifi_off_rounded,
+              size: 48, color: context.appColors.textMuted),
           const SizedBox(height: Spacing.md),
           Text(state.errorMessage!, style: AppTextStyles.body),
           const SizedBox(height: Spacing.sm),
@@ -55,16 +83,29 @@ class NotificationsScreen extends ConsumerWidget {
     if (state.items.isEmpty) {
       return const _EmptyState();
     }
+    final itemCount = state.items.length + (state.hasMore ? 1 : 0);
     return ListView.separated(
+      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(vertical: Spacing.xs),
-      itemCount: state.items.length,
-      separatorBuilder: (_, __) =>
-          const Divider(height: 1, color: AppColors.border),
-      itemBuilder: (_, i) => _NotifTile(
-        notif: state.items[i],
-        onTap: () => notifier.markRead(state.items[i].notificationId),
-      ),
+      itemCount: itemCount,
+      separatorBuilder: (ctx, __) =>
+          Divider(height: 1, color: ctx.appColors.border),
+      itemBuilder: (_, i) {
+        if (i == state.items.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: Spacing.base),
+            child: Center(
+              child: CircularProgressIndicator(
+                  color: AppColors.primary, strokeWidth: 2),
+            ),
+          );
+        }
+        return _NotifTile(
+          notif: state.items[i],
+          onTap: () => notifier.markRead(state.items[i].notificationId),
+        );
+      },
     );
   }
 }
@@ -88,7 +129,7 @@ class _NotifTopBar extends StatelessWidget implements PreferredSizeWidget {
         left: Spacing.screenH,
         right: Spacing.screenH,
       ),
-      color: AppColors.appBackground,
+      color: context.appColors.bg,
       child: Row(children: [
         const Text('Notifications', style: AppTextStyles.title),
         if (unread > 0) ...[
@@ -102,7 +143,7 @@ class _NotifTopBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             child: Text('$unread',
                 style: AppTextStyles.eyebrow
-                    .copyWith(color: AppColors.cardWhite, fontSize: 9)),
+                    .copyWith(color: Colors.white, fontSize: 9)),
           ),
         ],
         const Spacer(),
@@ -144,7 +185,7 @@ class _NotifTile extends StatelessWidget {
     }
   }
 
-  Color get _color {
+  Color _iconColor(BuildContext context) {
     switch (notif.type) {
       case NotifType.order:
         return AppColors.primary;
@@ -155,7 +196,7 @@ class _NotifTile extends StatelessWidget {
       case NotifType.promo:
         return AppColors.pickup;
       case NotifType.system:
-        return AppColors.textMuted;
+        return context.appColors.textMuted;
     }
   }
 
@@ -168,10 +209,12 @@ class _NotifTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
+    final iconColor = _iconColor(context);
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        color: notif.isRead ? Colors.transparent : AppColors.primarySurface,
+        color: notif.isRead ? Colors.transparent : c.brandMuted,
         padding: const EdgeInsets.symmetric(
             horizontal: Spacing.screenH, vertical: Spacing.md),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -180,10 +223,10 @@ class _NotifTile extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: _color.withAlpha(25),
+              color: iconColor.withAlpha(25),
               shape: BoxShape.circle,
             ),
-            child: Icon(_icon, size: 18, color: _color),
+            child: Icon(_icon, size: 18, color: iconColor),
           ),
           const SizedBox(width: Spacing.sm),
           // Content
@@ -209,9 +252,7 @@ class _NotifTile extends StatelessWidget {
                 Text(
                   notif.body,
                   style: AppTextStyles.meta.copyWith(
-                    color: notif.isRead
-                        ? AppColors.textMuted
-                        : AppColors.textSecondary,
+                    color: notif.isRead ? c.textMuted : c.textSecondary,
                   ),
                 ),
                 if (notif.orderCode != null) ...[
@@ -251,15 +292,15 @@ class _EmptyState extends StatelessWidget {
   const _EmptyState();
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Center(
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(Icons.notifications_none_rounded,
-            size: 56, color: AppColors.textMuted.withAlpha(120)),
+            size: 56, color: c.textMuted.withAlpha(120)),
         const SizedBox(height: Spacing.base),
         const Text('All caught up!', style: AppTextStyles.sectionHead),
         Text('No notifications yet.',
-            style:
-                AppTextStyles.body.copyWith(color: AppColors.textMuted)),
+            style: AppTextStyles.body.copyWith(color: c.textMuted)),
       ]),
     );
   }

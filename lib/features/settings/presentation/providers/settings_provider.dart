@@ -1,11 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/di/providers.dart';
 import '../../../../core/errors/error_mapper.dart';
 import '../../data/datasources/settings_remote_data_source.dart';
 
 final settingsDataSourceProvider = Provider<SettingsRemoteDataSource>(
-  (ref) => SettingsRemoteDataSource(ref.watch(apiClientProvider)),
+  (ref) => const SettingsRemoteDataSource(),
 );
 
 // ── State ─────────────────────────────────────────────────────────────────────
@@ -66,23 +65,23 @@ class SettingsController extends StateNotifier<SettingsState> {
   }
 
   Future<void> setOrderNotifications(bool value) =>
-      _updateField({'orderNotifications': value},
+      _updateField({'settings.orderNotifications': value},
           state.settings.copyWith(orderNotifications: value));
 
   Future<void> setStockAlerts(bool value) =>
-      _updateField({'stockAlerts': value},
+      _updateField({'settings.stockAlerts': value},
           state.settings.copyWith(stockAlerts: value));
 
   Future<void> setPromoNotifications(bool value) =>
-      _updateField({'promoNotifications': value},
+      _updateField({'settings.promoNotifications': value},
           state.settings.copyWith(promoNotifications: value));
 
   Future<void> setAutoAccept(bool value) =>
-      _updateField({'autoAcceptOrders': value},
+      _updateField({'settings.autoAcceptOrders': value},
           state.settings.copyWith(autoAcceptOrders: value));
 
   Future<void> setPrepTime(int minutes) =>
-      _updateField({'defaultPrepTimeMinutes': minutes},
+      _updateField({'settings.defaultPrepTimeMinutes': minutes},
           state.settings.copyWith(defaultPrepTimeMinutes: minutes));
 
   Future<void> _updateField(

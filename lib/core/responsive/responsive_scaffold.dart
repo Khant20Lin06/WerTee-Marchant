@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router/route_names.dart';
-import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_colors_ext.dart';
 import '../../app/theme/app_text_styles.dart';
 import '../../shared/widgets/merchant_bottom_nav.dart';
 import '../../shared/widgets/merchant_sidebar.dart';
@@ -40,44 +40,50 @@ class ResponsiveScaffold extends StatelessWidget {
         body: body,
         floatingActionButton: floatingActionButton,
       ),
-      tablet: Scaffold(
-        backgroundColor: AppColors.appBackground,
-        floatingActionButton: floatingActionButton,
-        body: Row(
-          children: [
-            const SizedBox(width: 72, child: MerchantSidebar(collapsed: true)),
-            Container(width: 1, color: AppColors.border),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  topBar ?? _SimpleTopBar(title: title),
-                  Expanded(child: body),
-                ],
+      tablet: Builder(builder: (context) {
+        final c = context.appColors;
+        return Scaffold(
+          backgroundColor: c.bg,
+          floatingActionButton: floatingActionButton,
+          body: Row(
+            children: [
+              const SizedBox(width: 72, child: MerchantSidebar(collapsed: true)),
+              Container(width: 1, color: c.border),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    topBar ?? _SimpleTopBar(title: title),
+                    Expanded(child: body),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
-      desktop: Scaffold(
-        backgroundColor: AppColors.appBackground,
-        floatingActionButton: floatingActionButton,
-        body: Row(
-          children: [
-            SizedBox(width: 240, child: sidebar),
-            Container(width: 1, color: AppColors.border),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  topBar ?? _SimpleTopBar(title: title),
-                  Expanded(child: body),
-                ],
+            ],
+          ),
+        );
+      }),
+      desktop: Builder(builder: (context) {
+        final c = context.appColors;
+        return Scaffold(
+          backgroundColor: c.bg,
+          floatingActionButton: floatingActionButton,
+          body: Row(
+            children: [
+              SizedBox(width: 240, child: sidebar),
+              Container(width: 1, color: c.border),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    topBar ?? _SimpleTopBar(title: title),
+                    Expanded(child: body),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        );
+      }),
     );
   }
 }
@@ -110,10 +116,11 @@ class _PhoneScaffoldState extends State<_PhoneScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Scaffold(
       key: _scaffoldKey,
-      backgroundColor: AppColors.appBackground,
-      appBar: _buildAppBar(context),
+      backgroundColor: c.bg,
+      appBar: _buildAppBar(context, c),
       drawer: const Drawer(width: 280, child: MerchantSidebar()),
       body: widget.body,
       bottomNavigationBar: const MerchantBottomNav(),
@@ -121,7 +128,7 @@ class _PhoneScaffoldState extends State<_PhoneScaffold> {
     );
   }
 
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
+  PreferredSizeWidget _buildAppBar(BuildContext context, AppColorSet c) {
     // Custom builder (e.g. DashboardTopBar with its own layout)
     if (widget.topBarBuilder != null) {
       return widget.topBarBuilder!(_openDrawer);
@@ -138,7 +145,7 @@ class _PhoneScaffoldState extends State<_PhoneScaffold> {
         title: bar.title,
         centerTitle: bar.centerTitle,
         actions: [...?bar.actions, ..._headerActions(context)],
-        backgroundColor: bar.backgroundColor ?? AppColors.appBackground,
+        backgroundColor: bar.backgroundColor ?? c.bg,
         elevation: bar.elevation ?? 0,
       );
     }
@@ -146,7 +153,7 @@ class _PhoneScaffoldState extends State<_PhoneScaffold> {
     return AppBar(
       title: Text(widget.title),
       centerTitle: true,
-      backgroundColor: AppColors.appBackground,
+      backgroundColor: c.bg,
       elevation: 0,
       leading: IconButton(
         icon: const Icon(Icons.menu_rounded),
@@ -165,16 +172,17 @@ class _SimpleTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       height: 56,
       padding: const EdgeInsets.symmetric(horizontal: 24),
-      decoration: const BoxDecoration(
-        color: AppColors.appBackground,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: c.bg,
+        border: Border(bottom: BorderSide(color: c.border)),
       ),
       child: Row(
         children: [
-          Text(title, style: AppTextStyles.sectionHead),
+          Text(title, style: context.tsSectionHead),
           const Spacer(),
           ..._headerActions(context),
           const SizedBox(width: 8),
@@ -186,17 +194,20 @@ class _SimpleTopBar extends StatelessWidget {
 
 // ── Shared header action icons ────────────────────────────────────────────────
 
-List<Widget> _headerActions(BuildContext context) => [
-      IconButton(
-        icon: const Icon(Icons.notifications_outlined, size: 22),
-        color: AppColors.textSecondary,
-        tooltip: 'Notifications',
-        onPressed: () => context.go(RouteNames.notifications),
-      ),
-      IconButton(
-        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 22),
-        color: AppColors.textSecondary,
-        tooltip: 'Messages',
-        onPressed: () => context.go(RouteNames.messaging),
-      ),
-    ];
+List<Widget> _headerActions(BuildContext context) {
+  final c = context.appColors;
+  return [
+    IconButton(
+      icon: const Icon(Icons.notifications_outlined, size: 22),
+      color: c.textSecondary,
+      tooltip: 'Notifications',
+      onPressed: () => context.go(RouteNames.notifications),
+    ),
+    IconButton(
+      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 22),
+      color: c.textSecondary,
+      tooltip: 'Messages',
+      onPressed: () => context.go(RouteNames.messaging),
+    ),
+  ];
+}

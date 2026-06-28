@@ -1,13 +1,16 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
-import '../../../../shared/widgets/app_status_badge.dart';
 import '../../../../shared/widgets/merchant_sidebar.dart';
+import '../../../ratings/presentation/providers/order_ratings_provider.dart';
 import '../../domain/entities/merchant_order.dart';
 import '../providers/merchant_orders_provider.dart';
 
@@ -35,9 +38,10 @@ class OrdersScreen extends ConsumerWidget {
       sidebar: const MerchantSidebar(),
       body: Column(
         children: [
-          _FilterStrip(
+          _FilterBar(
             activeStatus: state.activeStatus,
             onSelect: notifier.setStatus,
+            orders: state.orders,
           ),
           Expanded(
             child: RefreshIndicator(
@@ -51,8 +55,7 @@ class OrdersScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBody(
-      BuildContext context, WidgetRef ref, OrderListState state) {
+  Widget _buildBody(BuildContext context, WidgetRef ref, OrderListState state) {
     if (state.isLoading && state.orders.isEmpty) {
       return const Center(
           child: CircularProgressIndicator(color: AppColors.primary));
@@ -60,10 +63,10 @@ class OrdersScreen extends ConsumerWidget {
     if (state.errorMessage != null && state.orders.isEmpty) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.wifi_off_rounded,
-              size: 48, color: AppColors.textMuted),
+          Icon(Icons.wifi_off_rounded,
+              size: 48, color: context.appColors.textMuted),
           const SizedBox(height: Spacing.md),
-          Text(state.errorMessage!, style: AppTextStyles.body),
+          Text(state.errorMessage!, style: context.tsBody),
           const SizedBox(height: Spacing.md),
           OutlinedButton(
             onPressed: () =>
@@ -78,85 +81,146 @@ class OrdersScreen extends ConsumerWidget {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.receipt_long_rounded,
-              size: 56, color: AppColors.textMuted.withAlpha(120)),
+              size: 64, color: context.appColors.textMuted.withAlpha(80)),
           const SizedBox(height: Spacing.base),
-          const Text('No orders', style: AppTextStyles.sectionHead),
+          Text('No orders', style: context.tsSectionHead),
+          const SizedBox(height: 4),
           Text('Orders will appear here',
-              style: AppTextStyles.body.copyWith(color: AppColors.textMuted)),
+              style: context.tsBody.copyWith(color: context.appColors.textMuted)),
         ]),
       );
     }
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final cols = constraints.maxWidth >= 800 ? 2 : 1;
+        final w = constraints.maxWidth;
+        // Card min width ~280px → fit as many as possible
+        final cols = (w / 300).floor().clamp(1, 4);
         if (cols == 1) {
           return ListView.separated(
             padding: const EdgeInsets.all(Spacing.screenH),
             itemCount: items.length,
             separatorBuilder: (_, __) => const SizedBox(height: Spacing.md),
-            itemBuilder: (ctx, i) => _OrderCard(order: items[i], context: ctx),
+            itemBuilder: (ctx, i) => _OrderCard(order: items[i]),
           );
         }
         return GridView.builder(
-          padding: const EdgeInsets.all(Spacing.screenH),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
+          padding: const EdgeInsets.all(Spacing.lg),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: cols,
             crossAxisSpacing: Spacing.md,
             mainAxisSpacing: Spacing.md,
-            childAspectRatio: 1.6,
+            mainAxisExtent: 120,
           ),
           itemCount: items.length,
-          itemBuilder: (ctx, i) => _OrderCard(order: items[i], context: ctx),
+          itemBuilder: (ctx, i) => _OrderCard(order: items[i]),
         );
       },
     );
   }
 }
 
-// ── Filter strip ──────────────────────────────────────────────────────────────
+// ── Filter bar ────────────────────────────────────────────────────────────────
 
-class _FilterStrip extends StatelessWidget {
-  const _FilterStrip({required this.activeStatus, required this.onSelect});
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({
+    required this.activeStatus,
+    required this.onSelect,
+    required this.orders,
+  });
   final String? activeStatus;
   final void Function(String?) onSelect;
+  final List<MerchantOrder> orders;
+
+  int _countForCode(String? code) {
+    if (code == null) return orders.length;
+    return orders
+        .where((o) => o.status.toUpperCase() == code.toUpperCase())
+        .length;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 48,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.screenH, vertical: Spacing.sm),
-        itemCount: _kStatuses.length,
-        separatorBuilder: (_, __) => const SizedBox(width: Spacing.xs),
-        itemBuilder: (_, i) {
-          final s      = _kStatuses[i];
-          final active = s.code == activeStatus;
-          return GestureDetector(
-            onTap: () => onSelect(s.code),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 160),
+    final c = context.appColors;
+    return Container(
+      color: c.card,
+      child: Column(
+        children: [
+          Divider(height: 1, color: c.border),
+          SizedBox(
+            height: 52,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.md, vertical: 5),
-              decoration: BoxDecoration(
-                color: active ? AppColors.primary : AppColors.cardWhite,
-                borderRadius: BorderRadius.circular(Spacing.radiusPill),
-                border: Border.all(
-                    color: active ? AppColors.primary : AppColors.border),
-              ),
-              child: Text(
-                s.label,
-                style: AppTextStyles.eyebrow.copyWith(
-                  color: active
-                      ? AppColors.cardWhite
-                      : AppColors.textSecondary,
-                  fontSize: 11,
-                ),
-              ),
+                  horizontal: Spacing.lg, vertical: 8),
+              itemCount: _kStatuses.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 6),
+              itemBuilder: (_, i) {
+                final s      = _kStatuses[i];
+                final active = s.code == activeStatus;
+                final count  = _countForCode(s.code);
+                return GestureDetector(
+                  onTap: () => onSelect(s.code),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: active
+                          ? AppColors.primary
+                          : c.bg,
+                      borderRadius: BorderRadius.circular(Spacing.radiusPill),
+                      border: Border.all(
+                        color: active
+                            ? AppColors.primary
+                            : c.border,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          s.label,
+                          style: AppTextStyles.eyebrow.copyWith(
+                            color: active
+                                ? Colors.white
+                                : c.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                        if (count > 0) ...[
+                          const SizedBox(width: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 1),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? Colors.white.withAlpha(50)
+                                  : AppColors.primary.withAlpha(30),
+                              borderRadius:
+                                  BorderRadius.circular(Spacing.radiusPill),
+                            ),
+                            child: Text(
+                              '$count',
+                              style: AppTextStyles.meta.copyWith(
+                                color: active
+                                    ? Colors.white
+                                    : AppColors.primary,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
+          ),
+          Divider(height: 1, color: c.border),
+        ],
       ),
     );
   }
@@ -165,164 +229,310 @@ class _FilterStrip extends StatelessWidget {
 // ── Order card ────────────────────────────────────────────────────────────────
 
 class _OrderCard extends ConsumerWidget {
-  const _OrderCard({required this.order, required this.context});
+  const _OrderCard({required this.order});
   final MerchantOrder order;
-  final BuildContext context;
 
-  static Color statusColor(String s) {
+  static Color _statusAccentColor(String s) {
     switch (s.toUpperCase()) {
       case 'PLACED':            return AppColors.warning;
-      case 'MERCHANT_ACCEPTED': return AppColors.primary;
-      case 'PREPARING':         return AppColors.pickup;
+      case 'MERCHANT_ACCEPTED': return AppColors.statusConfirmed;
+      case 'PREPARING':         return AppColors.statusPreparing;
       case 'READY':             return AppColors.success;
-      case 'RIDER_ASSIGNED':    return AppColors.pickup;
-      case 'RIDER_ACCEPTED':    return AppColors.pickup;
-      case 'PICKED_UP':         return AppColors.primary;
-      case 'ON_THE_WAY':        return AppColors.primary;
+      case 'RIDER_ASSIGNED':
+      case 'RIDER_ACCEPTED':
+      case 'PICKED_UP':
+      case 'ON_THE_WAY':        return AppColors.statusDelivering;
       case 'DELIVERED':         return AppColors.success;
-      case 'CANCELLED':         return AppColors.danger;
-      case 'MERCHANT_REJECTED': return AppColors.danger;
+      case 'CANCELLED':
+      case 'MERCHANT_REJECTED':
       case 'FAILED_DELIVERY':   return AppColors.danger;
       default:                  return AppColors.textMuted;
     }
   }
 
+  static Color _statusBgColor(String s, AppColorSet c) {
+    switch (s.toUpperCase()) {
+      case 'PLACED':            return AppColors.statusPendingBg;
+      case 'MERCHANT_ACCEPTED': return AppColors.statusConfirmedBg;
+      case 'PREPARING':         return AppColors.statusPreparingBg;
+      case 'READY':             return AppColors.statusReadyBg;
+      case 'RIDER_ASSIGNED':
+      case 'RIDER_ACCEPTED':
+      case 'PICKED_UP':
+      case 'ON_THE_WAY':        return AppColors.statusDeliveringBg;
+      case 'DELIVERED':         return AppColors.statusDeliveredBg;
+      case 'CANCELLED':
+      case 'MERCHANT_REJECTED':
+      case 'FAILED_DELIVERY':   return AppColors.statusCancelledBg;
+      default:                  return c.subtle;
+    }
+  }
+
   @override
-  Widget build(BuildContext ctx, WidgetRef ref) {
-    final notifier = ref.read(merchantOrdersControllerProvider.notifier);
-    final color    = statusColor(order.status);
-    final fmt      = NumberFormat('#,###', 'en');
-    final itemsText = order.items.isEmpty
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c           = context.appColors;
+    final notifier    = ref.read(merchantOrdersControllerProvider.notifier);
+    final accentColor = _statusAccentColor(order.status);
+    final fmt         = NumberFormat('#,###', 'en');
+    final itemsText   = order.items.isEmpty
         ? '—'
         : order.items.map((i) => '${i.name} ×${i.quantity}').join(', ');
+    final timeLabel = _timeAgo(order.createdAt);
 
     return GestureDetector(
       onTap: () => _showDetail(context, order, notifier),
-      child: Container(
-        padding: const EdgeInsets.all(Spacing.base),
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
-          borderRadius: BorderRadius.circular(Spacing.radiusLg),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header row
-            Row(children: [
-              Text(order.orderCode,
-                  style: AppTextStyles.eyebrow
-                      .copyWith(color: AppColors.primary, fontSize: 11)),
-              const SizedBox(width: Spacing.sm),
-              AppStatusBadge(label:order.displayStatus, color: color),
-              const Spacer(),
-              Text(_timeAgo(order.createdAt), style: AppTextStyles.meta),
-            ]),
-            const SizedBox(height: Spacing.xs),
-            Text(order.customer.fullName, style: AppTextStyles.cardTitle),
-            if (order.branchName.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Row(children: [
-                const Icon(Icons.storefront_outlined,
-                    size: 12, color: AppColors.textMuted),
-                const SizedBox(width: 3),
-                Text(order.branchName, style: AppTextStyles.meta),
-              ]),
-            ],
-            const SizedBox(height: Spacing.xs),
-            Text(itemsText,
-                style: AppTextStyles.meta,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
-            if (order.specialNote != null &&
-                order.specialNote!.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Row(children: [
-                const Icon(Icons.sticky_note_2_outlined,
-                    size: 12, color: AppColors.warning),
-                const SizedBox(width: 3),
-                Expanded(
-                  child: Text(order.specialNote!,
-                      style: AppTextStyles.meta
-                          .copyWith(color: AppColors.warning),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
-                ),
-              ]),
-            ],
-            const SizedBox(height: Spacing.sm),
-            const Divider(height: 1, color: AppColors.border),
-            const SizedBox(height: Spacing.sm),
-            Row(children: [
-              Text('${fmt.format(order.totalAmount)} MMK',
-                  style: AppTextStyles.price),
-              const Spacer(),
-              ..._actionChips(context, order, notifier),
-            ]),
+          color: c.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: c.border),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.primary.withAlpha(8),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(
+            children: [
+              // Left accent bar — stretches full card height via Positioned.fill
+              Positioned(
+                left: 0, top: 0, bottom: 0,
+                child: Container(
+                  width: 5,
+                  color: accentColor,
+                ),
+              ),
+              // Card content — determines card height naturally
+              Padding(
+                padding: const EdgeInsets.fromLTRB(17, 10, 12, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // ── Top row: order code + pickup badge + time ────────
+                    Row(children: [
+                      Text(
+                        order.orderCode,
+                        style: AppTextStyles.eyebrow.copyWith(
+                          color: AppColors.primary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      if (order.isPickup) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: AppColors.pickupBg,
+                            borderRadius:
+                                BorderRadius.circular(Spacing.radiusPill),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.shopping_bag_outlined,
+                                  size: 10, color: AppColors.pickup),
+                              const SizedBox(width: 3),
+                              Text('Pickup',
+                                  style: AppTextStyles.meta.copyWith(
+                                    color: AppColors.pickup,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                  )),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const Spacer(),
+                      Icon(Icons.access_time_rounded,
+                          size: 11, color: c.textMuted),
+                      const SizedBox(width: 3),
+                      Text(timeLabel,
+                          style: context.tsMeta.copyWith(fontSize: 11)),
+                    ]),
+                    const SizedBox(height: 5),
+
+                    // ── Customer name + status badge ─────────────────────
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            order.customer.fullName,
+                            style: context.tsCardTitle.copyWith(fontSize: 14),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: _statusBgColor(order.status, c),
+                            borderRadius:
+                                BorderRadius.circular(Spacing.radiusPill),
+                          ),
+                          child: Text(
+                            order.displayStatus,
+                            style: context.tsMeta.copyWith(
+                              color: accentColor,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+
+                    // ── Items text ───────────────────────────────────────
+                    Text(
+                      itemsText,
+                      style: context.tsMeta.copyWith(fontSize: 11),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+
+                    if (order.specialNote != null &&
+                        order.specialNote!.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Row(children: [
+                        const Icon(Icons.sticky_note_2_outlined,
+                            size: 10, color: AppColors.warning),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            order.specialNote!,
+                            style: context.tsMeta.copyWith(
+                                color: AppColors.warning, fontSize: 10),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ]),
+                    ],
+
+                    const SizedBox(height: 6),
+
+                    // ── Bottom row: amount + action ──────────────────────
+                    Row(
+                      children: [
+                        Text(
+                          '${fmt.format(order.totalAmount)} MMK',
+                          style: context.tsPrice.copyWith(fontSize: 14),
+                        ),
+                        const Spacer(),
+                        ..._buildActionButtons(context, order, notifier),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  List<Widget> _actionChips(
-      BuildContext ctx, MerchantOrder o, MerchantOrdersController notifier) {
+  List<Widget> _buildActionButtons(
+      BuildContext ctx,
+      MerchantOrder o,
+      MerchantOrdersController notifier) {
     switch (o.status.toUpperCase()) {
       case 'PLACED':
         return [
-          _Chip(
+          _ActionButton(
             label: 'Accept',
+            icon: Icons.check_circle_rounded,
             color: AppColors.primary,
             onTap: () => notifier.accept(o.orderId),
           ),
-          const SizedBox(width: Spacing.xs),
-          _Chip(
+          const SizedBox(width: 6),
+          _ActionButton(
             label: 'Reject',
+            icon: Icons.cancel_rounded,
             color: AppColors.danger,
             outline: true,
             onTap: () => _showRejectDialog(ctx, o.orderId, notifier),
           ),
         ];
       case 'MERCHANT_ACCEPTED':
+        if (o.isPickup) {
+          return [
+            _ActionButton(
+              label: 'Start Preparing',
+              icon: Icons.soup_kitchen_rounded,
+              color: AppColors.pickup,
+              onTap: () => notifier.markPreparing(o.orderId),
+            ),
+          ];
+        }
         return [
-          _Chip(
+          const _StatusChip(
+            label: 'Awaiting Rider',
+            icon: Icons.pedal_bike_rounded,
+            color: AppColors.textMuted,
+          ),
+        ];
+      case 'RIDER_ACCEPTED':
+        return [
+          _ActionButton(
             label: 'Start Preparing',
+            icon: Icons.soup_kitchen_rounded,
             color: AppColors.pickup,
             onTap: () => notifier.markPreparing(o.orderId),
           ),
         ];
       case 'PREPARING':
         return [
-          _Chip(
+          _ActionButton(
             label: 'Mark Ready',
+            icon: Icons.done_all_rounded,
             color: AppColors.success,
             onTap: () => notifier.markReady(o.orderId),
           ),
         ];
       case 'READY':
-        return const [
-          _Chip(
+        if (o.isPickup) {
+          return [
+            _ActionButton(
+              label: 'Picked Up',
+              icon: Icons.shopping_bag_rounded,
+              color: AppColors.success,
+              onTap: () => notifier.confirmPickup(o.orderId),
+            ),
+          ];
+        }
+        return [
+          const _StatusChip(
             label: 'Awaiting Rider',
-            color: AppColors.textMuted,
-            outline: true,
+            icon: Icons.pedal_bike_rounded,
+            color: AppColors.success,
           ),
         ];
       case 'RIDER_ASSIGNED':
-      case 'RIDER_ACCEPTED':
-        return const [
-          _Chip(
-            label: 'Rider En Route',
-            color: AppColors.pickup,
-            outline: true,
+        return [
+          const _StatusChip(
+            label: 'Rider Assigned',
+            icon: Icons.pedal_bike_rounded,
+            color: AppColors.statusDelivering,
           ),
         ];
       case 'PICKED_UP':
       case 'ON_THE_WAY':
-        return const [
-          _Chip(
-            label: 'Delivering',
+        return [
+          const _StatusChip(
+            label: 'On the Way',
+            icon: Icons.pedal_bike_rounded,
             color: AppColors.primary,
-            outline: true,
           ),
         ];
       default:
@@ -332,16 +542,107 @@ class _OrderCard extends ConsumerWidget {
 
   String _timeAgo(DateTime dt) {
     final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inSeconds < 60) return 'Just now';
     if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
     return '${diff.inHours}h ago';
+  }
+}
+
+// ── Reusable button widgets ───────────────────────────────────────────────────
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.label,
+    required this.icon,
+    required this.color,
+    this.onTap,
+    this.outline = false,
+  });
+  final String label;
+  final IconData icon;
+  final Color color;
+  final VoidCallback? onTap;
+  final bool outline;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding:
+            const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: outline ? Colors.transparent : color,
+          border: Border.all(color: color),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon,
+                size: 13,
+                color:
+                    outline ? color : Colors.white),
+            const SizedBox(width: 5),
+            Text(
+              label,
+              style: AppTextStyles.eyebrow.copyWith(
+                color: outline ? color : Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  const _StatusChip({
+    required this.label,
+    required this.icon,
+    required this.color,
+  });
+  final String label;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withAlpha(20),
+        border: Border.all(color: color.withAlpha(60)),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: AppTextStyles.meta.copyWith(
+              color: color,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
 // ── Order detail sheet ────────────────────────────────────────────────────────
 
 void _showDetail(
-    BuildContext context, MerchantOrder order, MerchantOrdersController notifier) {
+    BuildContext context,
+    MerchantOrder order,
+    MerchantOrdersController notifier) {
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -351,7 +652,8 @@ void _showDetail(
 }
 
 class _OrderDetailSheet extends ConsumerStatefulWidget {
-  const _OrderDetailSheet({required this.order, required this.notifier});
+  const _OrderDetailSheet(
+      {required this.order, required this.notifier});
   final MerchantOrder order;
   final MerchantOrdersController notifier;
 
@@ -373,62 +675,115 @@ class _OrderDetailSheetState extends ConsumerState<_OrderDetailSheet> {
   @override
   Widget build(BuildContext context) {
     final fmt    = NumberFormat('#,###', 'en');
-    final color  = _OrderCard.statusColor(widget.order.status);
+    final color  = _OrderCard._statusAccentColor(widget.order.status);
     final pState = ref.watch(merchantOrdersControllerProvider);
     final detail = pState.detail;
 
+    final c = context.appColors;
     return Container(
       margin: const EdgeInsets.only(top: 80),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
         children: [
-          // Drag handle
+          // Handle
           Center(
             child: Container(
-              margin: const EdgeInsets.only(top: 12, bottom: 4),
-              width: 36,
+              margin: const EdgeInsets.only(top: 10, bottom: 4),
+              width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: c.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
           ),
-          // Header
+          // Sheet header
           Padding(
-            padding: const EdgeInsets.symmetric(
-                horizontal: Spacing.screenH, vertical: Spacing.sm),
+            padding: const EdgeInsets.fromLTRB(
+                Spacing.screenH, 8, Spacing.screenH, 12),
             child: Row(children: [
+              Container(
+                width: 4,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(widget.order.orderCode,
                         style: AppTextStyles.eyebrow
-                            .copyWith(color: AppColors.primary)),
-                    const SizedBox(height: 2),
-                    AppStatusBadge(
-                        label: widget.order.displayStatus, color: color),
+                            .copyWith(color: AppColors.primary, fontSize: 12)),
+                    const SizedBox(height: 3),
+                    Row(children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: _OrderCard._statusBgColor(widget.order.status, context.appColors),
+                          borderRadius:
+                              BorderRadius.circular(Spacing.radiusPill),
+                        ),
+                        child: Text(
+                          widget.order.displayStatus,
+                          style: AppTextStyles.meta.copyWith(
+                            color: color,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (widget.order.isPickup) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: AppColors.pickupBg,
+                            borderRadius:
+                                BorderRadius.circular(Spacing.radiusPill),
+                          ),
+                          child: Text('Pickup',
+                              style: AppTextStyles.meta.copyWith(
+                                color: AppColors.pickup,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              )),
+                        ),
+                      ],
+                    ]),
                   ],
                 ),
               ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(),
-                color: AppColors.textMuted,
-                iconSize: 20,
+              GestureDetector(
+                onTap: () => Navigator.of(context).pop(),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    color: c.subtle,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(Icons.close_rounded,
+                      size: 16, color: c.textMuted),
+                ),
               ),
             ]),
           ),
-          const Divider(height: 1, color: AppColors.border),
-          // Scrollable body
+          Divider(height: 1, color: c.border),
+          // Body
           Expanded(
             child: pState.detailLoading && detail == null
                 ? const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary))
+                    child: CircularProgressIndicator(
+                        color: AppColors.primary))
                 : pState.detailError != null && detail == null
                     ? _DetailError(
                         message: pState.detailError!,
@@ -444,9 +799,11 @@ class _OrderDetailSheetState extends ConsumerState<_OrderDetailSheet> {
                             // Customer
                             const _SectionLabel('Customer'),
                             _InfoRow(Icons.person_outline,
-                                detail?.customer.fullName ?? widget.order.customer.fullName),
+                                detail?.customer.fullName ??
+                                    widget.order.customer.fullName),
                             _InfoRow(Icons.phone_outlined,
-                                detail?.customer.phone ?? widget.order.customer.phone),
+                                detail?.customer.phone ??
+                                    widget.order.customer.phone),
                             const SizedBox(height: Spacing.base),
 
                             // Delivery address
@@ -458,9 +815,12 @@ class _OrderDetailSheetState extends ConsumerState<_OrderDetailSheet> {
                                   detail.deliveryAddress!.landmark!.isNotEmpty)
                                 _InfoRow(Icons.place_outlined,
                                     'Landmark: ${detail.deliveryAddress!.landmark}'),
-                              if (detail.deliveryAddress!.instructions != null &&
-                                  detail.deliveryAddress!.instructions!.isNotEmpty)
-                                _InfoRow(Icons.sticky_note_2_outlined,
+                              if (detail.deliveryAddress!.instructions !=
+                                      null &&
+                                  detail.deliveryAddress!.instructions!
+                                      .isNotEmpty)
+                                _InfoRow(
+                                    Icons.sticky_note_2_outlined,
                                     detail.deliveryAddress!.instructions!),
                               const SizedBox(height: Spacing.base),
                             ],
@@ -468,8 +828,9 @@ class _OrderDetailSheetState extends ConsumerState<_OrderDetailSheet> {
                             // Items
                             const _SectionLabel('Items'),
                             if (detail != null)
-                              ...detail.items.map((item) =>
-                                  _DetailItemRow(item: item, fmt: fmt))
+                              ...detail.items
+                                  .map((item) =>
+                                      _DetailItemRow(item: item, fmt: fmt))
                             else
                               ...widget.order.items.map((item) => Padding(
                                     padding: const EdgeInsets.only(
@@ -478,60 +839,75 @@ class _OrderDetailSheetState extends ConsumerState<_OrderDetailSheet> {
                                       Expanded(
                                         child: Text(
                                             '${item.name}  ×${item.quantity}',
-                                            style: AppTextStyles.body),
+                                            style: context.tsBody),
                                       ),
                                       Text(
                                           '${fmt.format(item.unitPrice * item.quantity)} MMK',
-                                          style: AppTextStyles.cardTitle),
+                                          style: context.tsCardTitle),
                                     ]),
                                   )),
-                            const Divider(
-                                color: AppColors.border, height: Spacing.lg),
+                            Divider(
+                                color: c.border, height: Spacing.lg),
                             Row(children: [
-                              const Expanded(
+                              Expanded(
                                   child: Text('Total',
-                                      style: AppTextStyles.sectionHead)),
+                                      style: context.tsSectionHead)),
                               Text(
                                   '${fmt.format(detail?.totalAmount ?? widget.order.totalAmount)} MMK',
-                                  style: AppTextStyles.price),
+                                  style: context.tsPrice),
                             ]),
 
                             // Special note
-                            if ((detail?.specialNote ?? widget.order.specialNote) != null &&
-                                (detail?.specialNote ?? widget.order.specialNote)!.isNotEmpty) ...[
+                            if ((detail?.specialNote ??
+                                        widget.order.specialNote) !=
+                                    null &&
+                                (detail?.specialNote ??
+                                        widget.order.specialNote)!
+                                    .isNotEmpty) ...[
                               const SizedBox(height: Spacing.base),
                               const _SectionLabel('Special note'),
                               Container(
                                 width: double.infinity,
                                 padding: const EdgeInsets.all(Spacing.md),
                                 decoration: BoxDecoration(
-                                  color: AppColors.warningBg,
-                                  borderRadius:
-                                      BorderRadius.circular(Spacing.radiusMd),
+                                  color: c.warningBg,
+                                  borderRadius: BorderRadius.circular(
+                                      Spacing.radiusMd),
                                   border: Border.all(
-                                      color: AppColors.warning.withAlpha(60)),
+                                      color:
+                                          AppColors.warning.withAlpha(60)),
                                 ),
                                 child: Text(
-                                    (detail?.specialNote ?? widget.order.specialNote)!,
-                                    style: AppTextStyles.body
-                                        .copyWith(color: AppColors.warning)),
+                                    (detail?.specialNote ??
+                                        widget.order.specialNote)!,
+                                    style: AppTextStyles.body.copyWith(
+                                        color: AppColors.warning)),
                               ),
                             ],
 
                             // Timeline
-                            if (detail != null && detail.timeline.isNotEmpty) ...[
+                            if (detail != null &&
+                                detail.timeline.isNotEmpty) ...[
                               const SizedBox(height: Spacing.base),
                               const _SectionLabel('Timeline'),
                               _TimelineWidget(entries: detail.timeline),
                             ],
 
-                            const SizedBox(height: Spacing.xl),
+                            // Ratings
+                            if (widget.order.status.toUpperCase() ==
+                                'DELIVERED') ...[
+                              const SizedBox(height: Spacing.base),
+                              const _SectionLabel('Customer ratings'),
+                              _OrderRatingsWidget(
+                                  orderId: widget.order.orderId),
+                            ],
 
-                            // Action buttons
-                            ..._detailActions(context, widget.order, widget.notifier),
-                ],
-              ),
-            ),
+                            const SizedBox(height: Spacing.xl),
+                            ..._detailActions(
+                                context, widget.order, widget.notifier),
+                          ],
+                        ),
+                      ),
           ),
         ],
       ),
@@ -540,127 +916,127 @@ class _OrderDetailSheetState extends ConsumerState<_OrderDetailSheet> {
 
   List<Widget> _detailActions(
       BuildContext ctx, MerchantOrder o, MerchantOrdersController n) {
+    Widget filledBtn(
+        String label, Color color, VoidCallback onTap, IconData icon) {
+      return SizedBox(
+        width: double.infinity,
+        height: 50,
+        child: FilledButton.icon(
+          onPressed: () {
+            Navigator.of(ctx).pop();
+            onTap();
+          },
+          icon: Icon(icon, size: 18),
+          label: Text(label, style: AppTextStyles.buttonLabel),
+          style: FilledButton.styleFrom(
+            backgroundColor: color,
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Spacing.radiusMd)),
+          ),
+        ),
+      );
+    }
+
+    Widget outlineBtn(
+        String label, Color color, VoidCallback onTap, IconData icon) {
+      return SizedBox(
+        width: double.infinity,
+        height: 50,
+        child: OutlinedButton.icon(
+          onPressed: () {
+            Navigator.of(ctx).pop();
+            onTap();
+          },
+          icon: Icon(icon, size: 18),
+          label: Text(label),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: color,
+            side: BorderSide(color: color),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(Spacing.radiusMd)),
+          ),
+        ),
+      );
+    }
+
     switch (o.status.toUpperCase()) {
       case 'PENDING':
         return [
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: FilledButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                n.accept(o.orderId);
-              },
-              style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(Spacing.radiusMd))),
-              child: const Text('Accept order',
-                  style: AppTextStyles.buttonLabel),
-            ),
-          ),
+          filledBtn('Accept order', AppColors.primary, () => n.accept(o.orderId),
+              Icons.check_circle_rounded),
           const SizedBox(height: Spacing.sm),
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: OutlinedButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                _showRejectDialog(ctx, o.orderId, n);
-              },
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppColors.danger,
-                side: const BorderSide(color: AppColors.danger),
-                shape: RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(Spacing.radiusMd)),
-              ),
-              child: const Text('Reject order'),
-            ),
-          ),
+          outlineBtn('Reject order', AppColors.danger,
+              () => _showRejectDialog(ctx, o.orderId, n), Icons.cancel_rounded),
         ];
       case 'CONFIRMED':
+        if (o.isPickup) {
+          return [
+            filledBtn('Start preparing', AppColors.pickup,
+                () => n.markPreparing(o.orderId), Icons.soup_kitchen_rounded),
+          ];
+        }
+        return [];
+      case 'RIDER_ACCEPTED':
         return [
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: FilledButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                n.markPreparing(o.orderId);
-              },
-              style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.pickup,
-                  shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(Spacing.radiusMd))),
-              child: const Text('Start preparing',
-                  style: AppTextStyles.buttonLabel),
-            ),
-          ),
+          filledBtn('Start preparing', AppColors.pickup,
+              () => n.markPreparing(o.orderId), Icons.soup_kitchen_rounded),
         ];
       case 'PREPARING':
         return [
-          SizedBox(
-            width: double.infinity,
-            height: 46,
-            child: FilledButton(
-              onPressed: () {
-                Navigator.of(ctx).pop();
-                n.markReady(o.orderId);
-              },
-              style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.success,
-                  shape: RoundedRectangleBorder(
-                      borderRadius:
-                          BorderRadius.circular(Spacing.radiusMd))),
-              child: const Text('Mark as ready',
-                  style: AppTextStyles.buttonLabel),
-            ),
-          ),
+          filledBtn('Mark as ready', AppColors.success,
+              () => n.markReady(o.orderId), Icons.done_all_rounded),
         ];
+      case 'READY':
+        if (o.isPickup) {
+          return [
+            filledBtn('Customer Picked Up', AppColors.success,
+                () => n.confirmPickup(o.orderId), Icons.shopping_bag_rounded),
+          ];
+        }
+        return [];
       default:
         return [];
     }
   }
 }
 
-// ── Reject reason dialog ──────────────────────────────────────────────────────
+// ── Reject dialog ─────────────────────────────────────────────────────────────
 
 void _showRejectDialog(
-    BuildContext context, String orderId, MerchantOrdersController notifier) {
+    BuildContext context,
+    String orderId,
+    MerchantOrdersController notifier) {
   final ctrl = TextEditingController();
   showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Spacing.radiusLg)),
-      title: const Text('Reject order', style: AppTextStyles.sectionHead),
+      title: Text('Reject order', style: ctx.tsSectionHead),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Please provide a reason for rejection.',
-              style: AppTextStyles.body),
+          Text('Please provide a reason for rejection.',
+              style: ctx.tsBody),
           const SizedBox(height: Spacing.md),
           TextField(
             controller: ctrl,
             maxLines: 3,
             autofocus: true,
-            style: AppTextStyles.body,
+            style: ctx.tsBody,
             decoration: InputDecoration(
               hintText: 'e.g. Item out of stock, restaurant closed...',
-              hintStyle: AppTextStyles.meta,
+              hintStyle: ctx.tsMeta,
               contentPadding: const EdgeInsets.all(Spacing.md),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                borderSide: const BorderSide(color: AppColors.border),
+                borderSide: BorderSide(color: ctx.appColors.border),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                borderSide:
-                    const BorderSide(color: AppColors.primary, width: 1.5),
+                borderSide: const BorderSide(
+                    color: AppColors.primary, width: 1.5),
               ),
             ),
           ),
@@ -677,7 +1053,8 @@ void _showRejectDialog(
             Navigator.of(ctx).pop();
             notifier.rejectWithReason(orderId, reason);
           },
-          style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+          style:
+              FilledButton.styleFrom(backgroundColor: AppColors.danger),
           child: const Text('Reject'),
         ),
       ],
@@ -685,6 +1062,7 @@ void _showRejectDialog(
   );
 }
 
+// ── Section label ─────────────────────────────────────────────────────────────
 
 class _SectionLabel extends StatelessWidget {
   const _SectionLabel(this.text);
@@ -694,8 +1072,8 @@ class _SectionLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: Spacing.xs),
         child: Text(text,
-            style: AppTextStyles.eyebrow
-                .copyWith(color: AppColors.textMuted)),
+            style:
+                AppTextStyles.eyebrow.copyWith(color: context.appColors.textMuted)),
       );
 }
 
@@ -708,45 +1086,12 @@ class _InfoRow extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 6),
         child: Row(children: [
-          Icon(icon, size: 14, color: AppColors.textMuted),
+          Icon(icon, size: 14, color: context.appColors.textMuted),
           const SizedBox(width: 6),
-          Expanded(child: Text(text, style: AppTextStyles.body)),
+          Expanded(child: Text(text, style: context.tsBody)),
         ]),
       );
 }
-
-class _Chip extends StatelessWidget {
-  const _Chip({
-    required this.label,
-    required this.color,
-    this.onTap,
-    this.outline = false,
-  });
-  final String label;
-  final Color color;
-  final VoidCallback? onTap;
-  final bool outline;
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-              horizontal: Spacing.md, vertical: Spacing.xs),
-          decoration: BoxDecoration(
-            color: outline ? Colors.transparent : color,
-            border: Border.all(color: color),
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-          ),
-          child: Text(label,
-              style: AppTextStyles.eyebrow.copyWith(
-                  color: outline ? color : AppColors.cardWhite,
-                  fontSize: 10)),
-        ),
-      );
-}
-
-// ── Detail helpers ────────────────────────────────────────────────────────────
 
 class _DetailError extends StatelessWidget {
   const _DetailError({required this.message, required this.onRetry});
@@ -758,11 +1103,11 @@ class _DetailError extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(Spacing.screenH),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.wifi_off_rounded,
-                size: 40, color: AppColors.textMuted),
+            Icon(Icons.wifi_off_rounded,
+                size: 40, color: context.appColors.textMuted),
             const SizedBox(height: Spacing.md),
             Text(message,
-                style: AppTextStyles.body, textAlign: TextAlign.center),
+                style: context.tsBody, textAlign: TextAlign.center),
             const SizedBox(height: Spacing.md),
             OutlinedButton(onPressed: onRetry, child: const Text('Retry')),
           ]),
@@ -785,24 +1130,24 @@ class _DetailItemRow extends StatelessWidget {
           Row(children: [
             Expanded(
               child: Text('${item.name}  ×${item.quantity}',
-                  style: AppTextStyles.body),
+                  style: context.tsBody),
             ),
             Text('${fmt.format(item.lineTotal)} MMK',
-                style: AppTextStyles.cardTitle),
+                style: context.tsCardTitle),
           ]),
           if (item.selectedOptions.isNotEmpty) ...[
             const SizedBox(height: 2),
             ...item.selectedOptions.map((opt) => Padding(
                   padding: const EdgeInsets.only(left: Spacing.md, top: 2),
                   child: Row(children: [
-                    const Icon(Icons.subdirectory_arrow_right_rounded,
-                        size: 12, color: AppColors.textMuted),
+                    Icon(Icons.subdirectory_arrow_right_rounded,
+                        size: 12, color: context.appColors.textMuted),
                     const SizedBox(width: 4),
                     Text(
                       opt.priceDelta == 0
                           ? opt.optionName
                           : '${opt.optionName} (+${fmt.format(opt.priceDelta)})',
-                      style: AppTextStyles.meta,
+                      style: context.tsMeta,
                     ),
                   ]),
                 )),
@@ -813,6 +1158,99 @@ class _DetailItemRow extends StatelessWidget {
   }
 }
 
+// ── Ratings widget ────────────────────────────────────────────────────────────
+
+class _OrderRatingsWidget extends ConsumerWidget {
+  const _OrderRatingsWidget({required this.orderId});
+  final String orderId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final async = ref.watch(orderRatingsProvider(orderId));
+    return async.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: Spacing.md),
+        child: Center(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(
+                strokeWidth: 2, color: AppColors.primary),
+          ),
+        ),
+      ),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (ratings) {
+        if (ratings.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: Spacing.sm),
+            child: Text('No ratings yet',
+                style: AppTextStyles.meta
+                    .copyWith(color: context.appColors.textMuted)),
+          );
+        }
+        final branchRating =
+            ratings.where((r) => r.targetType == 'BRANCH').firstOrNull;
+        final riderRating =
+            ratings.where((r) => r.targetType == 'RIDER').firstOrNull;
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          if (branchRating != null)
+            _RatingRow(
+                icon: Icons.storefront_rounded,
+                label: 'Store & food',
+                rating: branchRating),
+          if (riderRating != null) ...[
+            if (branchRating != null)
+              const SizedBox(height: Spacing.xs),
+            _RatingRow(
+                icon: Icons.pedal_bike_rounded,
+                label: 'Rider',
+                rating: riderRating),
+          ],
+        ]);
+      },
+    );
+  }
+}
+
+class _RatingRow extends StatelessWidget {
+  const _RatingRow(
+      {required this.icon, required this.label, required this.rating});
+  final IconData icon;
+  final String label;
+  final dynamic rating;
+
+  @override
+  Widget build(BuildContext context) {
+    const starColor = Color(0xFFFBBC04);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Spacing.xs),
+      child: Row(children: [
+        Icon(icon, size: 14, color: context.appColors.textMuted),
+        const SizedBox(width: 6),
+        Text(label, style: context.tsBody),
+        const Spacer(),
+        Row(
+          children: List.generate(5, (i) => Icon(
+            i < rating.score
+                ? Icons.star_rounded
+                : Icons.star_outline_rounded,
+            size: 14,
+            color: i < rating.score ? starColor : context.appColors.border,
+          )),
+        ),
+        const SizedBox(width: 4),
+        Text('${rating.score}/5',
+            style: AppTextStyles.meta.copyWith(
+                color: context.appColors.textSecondary,
+                fontWeight: FontWeight.w600)),
+      ]),
+    );
+  }
+}
+
+// ── Timeline widget ───────────────────────────────────────────────────────────
+
 class _TimelineWidget extends StatelessWidget {
   const _TimelineWidget({required this.entries});
   final List<OrderTimelineEntry> entries;
@@ -822,8 +1260,8 @@ class _TimelineWidget extends StatelessWidget {
     final timeFmt = DateFormat('MMM d, HH:mm');
     return Column(
       children: entries.asMap().entries.map((e) {
-        final idx   = e.key;
-        final entry = e.value;
+        final idx    = e.key;
+        final entry  = e.value;
         final isLast = idx == entries.length - 1;
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -835,13 +1273,12 @@ class _TimelineWidget extends StatelessWidget {
                   width: 10,
                   height: 10,
                   decoration: BoxDecoration(
-                    color: isLast ? AppColors.primary : AppColors.border,
+                    color: isLast ? AppColors.primary : context.appColors.border,
                     shape: BoxShape.circle,
                   ),
                 ),
                 if (!isLast)
-                  Container(
-                      width: 1, height: 32, color: AppColors.border),
+                  Container(width: 1, height: 32, color: context.appColors.border),
               ]),
             ),
             const SizedBox(width: Spacing.sm),
@@ -853,19 +1290,18 @@ class _TimelineWidget extends StatelessWidget {
                   children: [
                     Text(entry.displayStatus,
                         style: AppTextStyles.body.copyWith(
-                          fontWeight: isLast
-                              ? FontWeight.w600
-                              : FontWeight.normal,
+                          fontWeight:
+                              isLast ? FontWeight.w600 : FontWeight.normal,
                           color: isLast
                               ? AppColors.primary
-                              : AppColors.textPrimary,
+                              : context.appColors.textPrimary,
                         )),
                     Text(timeFmt.format(entry.createdAt.toLocal()),
-                        style: AppTextStyles.meta),
+                        style: context.tsMeta),
                     if (entry.note != null && entry.note!.isNotEmpty)
                       Text(entry.note!,
                           style: AppTextStyles.meta
-                              .copyWith(color: AppColors.textMuted)),
+                              .copyWith(color: context.appColors.textMuted)),
                   ],
                 ),
               ),

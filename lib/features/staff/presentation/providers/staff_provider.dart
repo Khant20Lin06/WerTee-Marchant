@@ -13,22 +13,36 @@ class StaffState {
   const StaffState({
     this.members = const [],
     this.isLoading = false,
+    this.isLoadingMore = false,
+    this.hasMore = false,
+    this.currentPage = 1,
     this.errorMessage,
   });
 
   final List<StaffMember> members;
   final bool isLoading;
+  final bool isLoadingMore;
+  final bool hasMore;
+  final int currentPage;
   final String? errorMessage;
+
+  static const _pageSize = 20;
 
   StaffState copyWith({
     List<StaffMember>? members,
     bool? isLoading,
+    bool? isLoadingMore,
+    bool? hasMore,
+    int? currentPage,
     String? errorMessage,
     bool clearError = false,
   }) =>
       StaffState(
         members: members ?? this.members,
         isLoading: isLoading ?? this.isLoading,
+        isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+        hasMore: hasMore ?? this.hasMore,
+        currentPage: currentPage ?? this.currentPage,
         errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       );
 }
@@ -46,15 +60,37 @@ class StaffController extends StateNotifier<StaffState> {
   final StaffRemoteDataSource _ds;
 
   Future<void> load() async {
-    state = state.copyWith(isLoading: true, clearError: true);
+    state = state.copyWith(isLoading: true, currentPage: 1, clearError: true);
     try {
-      final members = await _ds.listStaff();
-      state = state.copyWith(members: members, isLoading: false);
+      final members = await _ds.listStaff(page: 1, limit: StaffState._pageSize);
+      state = state.copyWith(
+        members: members,
+        isLoading: false,
+        hasMore: members.length >= StaffState._pageSize,
+        currentPage: 1,
+      );
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
         errorMessage: mapError(e).message,
       );
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (state.isLoadingMore || !state.hasMore) return;
+    state = state.copyWith(isLoadingMore: true);
+    try {
+      final nextPage = state.currentPage + 1;
+      final more = await _ds.listStaff(page: nextPage, limit: StaffState._pageSize);
+      state = state.copyWith(
+        members: [...state.members, ...more],
+        isLoadingMore: false,
+        hasMore: more.length >= StaffState._pageSize,
+        currentPage: nextPage,
+      );
+    } catch (_) {
+      state = state.copyWith(isLoadingMore: false);
     }
   }
 

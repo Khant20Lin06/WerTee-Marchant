@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -35,15 +36,15 @@ class _NoBranch extends StatelessWidget {
   const _NoBranch();
   @override
   Widget build(BuildContext context) {
-    return const ResponsiveScaffold(
+    return ResponsiveScaffold(
       title: 'Promotions',
-      sidebar: MerchantSidebar(),
+      sidebar: const MerchantSidebar(),
       body: Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.local_offer_outlined,
-              size: 56, color: AppColors.textMuted),
-          SizedBox(height: Spacing.base),
-          Text('No branch configured', style: AppTextStyles.sectionHead),
+              size: 56, color: context.appColors.textMuted),
+          const SizedBox(height: Spacing.base),
+          Text('No branch configured', style: context.tsSectionHead),
         ]),
       ),
     );
@@ -103,10 +104,10 @@ class _PromotionsBodyState extends ConsumerState<_PromotionsBody> {
     if (state.errorMessage != null && state.promotions.isEmpty) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.wifi_off_rounded,
-              size: 48, color: AppColors.textMuted),
+          Icon(Icons.wifi_off_rounded,
+              size: 48, color: context.appColors.textMuted),
           const SizedBox(height: Spacing.md),
-          Text(state.errorMessage!, style: AppTextStyles.body),
+          Text(state.errorMessage!, style: context.tsBody),
           const SizedBox(height: Spacing.md),
           OutlinedButton(
               onPressed: notifier.load, child: const Text('Retry')),
@@ -117,15 +118,14 @@ class _PromotionsBodyState extends ConsumerState<_PromotionsBody> {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(Icons.local_offer_outlined,
-              size: 56, color: AppColors.textMuted.withAlpha(120)),
+              size: 56, color: context.appColors.textMuted.withAlpha(120)),
           const SizedBox(height: Spacing.base),
-          const Text('No promotions', style: AppTextStyles.sectionHead),
+          Text('No promotions', style: context.tsSectionHead),
           Text(
             _showActive
                 ? 'No active promotions. Tap "+ Add" to create one.'
                 : 'No promotions yet.',
-            style:
-                AppTextStyles.body.copyWith(color: AppColors.textMuted),
+            style: context.tsBody.copyWith(color: context.appColors.textMuted),
           ),
         ]),
       );
@@ -148,7 +148,7 @@ class _PromotionsBodyState extends ConsumerState<_PromotionsBody> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.appColors.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -161,7 +161,7 @@ class _PromotionsBodyState extends ConsumerState<_PromotionsBody> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.cardWhite,
+      backgroundColor: context.appColors.card,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -177,7 +177,6 @@ class _PromotionsBodyState extends ConsumerState<_PromotionsBody> {
         title: const Text('Delete promotion?'),
         content: Text(
           'Remove "${promo.name}" (${promo.code})? This cannot be undone.',
-          style: AppTextStyles.body,
         ),
         actions: [
           TextButton(
@@ -218,12 +217,13 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.symmetric(
           horizontal: Spacing.screenH, vertical: Spacing.sm),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        color: c.card,
+        border: Border(bottom: BorderSide(color: c.border)),
       ),
       child: Row(children: [
         _Chip(
@@ -245,13 +245,16 @@ class _Header extends StatelessWidget {
               color: AppColors.primary,
               borderRadius: BorderRadius.circular(Spacing.radiusMd),
             ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.add_rounded,
-                  size: 14, color: AppColors.cardWhite),
-              const SizedBox(width: 4),
+            child: const Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.add_rounded, size: 14, color: Colors.white),
+              SizedBox(width: 4),
               Text('Add',
-                  style: AppTextStyles.eyebrow
-                      .copyWith(color: AppColors.cardWhite, fontSize: 11)),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.5,
+                  )),
             ]),
           ),
         ),
@@ -276,16 +279,14 @@ class _Chip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(
             horizontal: Spacing.md, vertical: Spacing.xs),
         decoration: BoxDecoration(
-          color: selected ? AppColors.primary : AppColors.surface1,
+          color: selected ? AppColors.primary : context.appColors.subtle,
           borderRadius: BorderRadius.circular(Spacing.radiusPill),
           border: Border.all(
-              color: selected ? AppColors.primary : AppColors.border),
+              color: selected ? AppColors.primary : context.appColors.border),
         ),
         child: Text(label,
-            style: AppTextStyles.eyebrow.copyWith(
-              color: selected
-                  ? AppColors.cardWhite
-                  : AppColors.textSecondary,
+            style: context.tsEyebrow.copyWith(
+              color: selected ? Colors.white : context.appColors.textSecondary,
               fontSize: 11,
             )),
       ),
@@ -331,18 +332,17 @@ class _PromoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     final expired  = promo.isExpired;
     final daysLeft = promo.endsAt?.difference(DateTime.now()).inDays;
 
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
         border: Border.all(
-            color: expired
-                ? AppColors.border
-                : _typeColor.withAlpha(60)),
+            color: expired ? c.border : _typeColor.withAlpha(60)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,13 +357,13 @@ class _PromoCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(Spacing.radiusPill),
               ),
               child: Text(_valueLabel,
-                  style: AppTextStyles.eyebrow
+                  style: context.tsEyebrow
                       .copyWith(color: _typeColor, fontSize: 9)),
             ),
             const SizedBox(width: Spacing.sm),
             Expanded(
               child: Text(promo.name,
-                  style: AppTextStyles.cardTitle,
+                  style: context.tsCardTitle,
                   overflow: TextOverflow.ellipsis),
             ),
             // Active toggle
@@ -380,19 +380,19 @@ class _PromoCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(
                 horizontal: Spacing.sm, vertical: 3),
             decoration: BoxDecoration(
-              color: AppColors.surface1,
+              color: c.subtle,
               borderRadius: BorderRadius.circular(Spacing.radiusSm),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: c.border),
             ),
             child: Text(promo.code,
-                style: AppTextStyles.eyebrow
+                style: context.tsEyebrow
                     .copyWith(color: AppColors.primary, fontSize: 11)),
           ),
           if (promo.description != null &&
               promo.description!.isNotEmpty) ...[
             const SizedBox(height: Spacing.xs),
             Text(promo.description!,
-                style: AppTextStyles.meta,
+                style: context.tsMeta,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis),
           ],
@@ -405,7 +405,7 @@ class _PromoCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                     horizontal: Spacing.sm, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.primarySurface,
+                  color: c.brandMuted,
                   borderRadius: BorderRadius.circular(Spacing.radiusSm),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -413,7 +413,7 @@ class _PromoCard extends StatelessWidget {
                       size: 11, color: AppColors.primary),
                   const SizedBox(width: 3),
                   Text('Edit',
-                      style: AppTextStyles.eyebrow
+                      style: context.tsEyebrow
                           .copyWith(color: AppColors.primary, fontSize: 10)),
                 ]),
               ),
@@ -425,7 +425,7 @@ class _PromoCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(
                     horizontal: Spacing.sm, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.dangerBg,
+                  color: c.dangerBg,
                   borderRadius: BorderRadius.circular(Spacing.radiusSm),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -433,7 +433,7 @@ class _PromoCard extends StatelessWidget {
                       size: 11, color: AppColors.danger),
                   const SizedBox(width: 3),
                   Text('Delete',
-                      style: AppTextStyles.eyebrow
+                      style: context.tsEyebrow
                           .copyWith(color: AppColors.danger, fontSize: 10)),
                 ]),
               ),
@@ -442,8 +442,8 @@ class _PromoCard extends StatelessWidget {
           const SizedBox(height: Spacing.sm),
           // Expiry row
           Row(children: [
-            const Icon(Icons.access_time_rounded,
-                size: 12, color: AppColors.textMuted),
+            Icon(Icons.access_time_rounded,
+                size: 12, color: c.textMuted),
             const SizedBox(width: 4),
             Text(
               expired
@@ -453,17 +453,17 @@ class _PromoCard extends StatelessWidget {
                       : daysLeft == 0
                           ? 'Expires today'
                           : '$daysLeft days left',
-              style: AppTextStyles.meta.copyWith(
+              style: context.tsMeta.copyWith(
                 color: expired || (daysLeft != null && daysLeft <= 1)
                     ? AppColors.danger
-                    : AppColors.textMuted,
+                    : c.textMuted,
               ),
             ),
             if (promo.minimumSubtotalAmount > 0) ...[
               const Spacer(),
               Text(
                 'Min ${NumberFormat('#,###').format(promo.minimumSubtotalAmount)} MMK',
-                style: AppTextStyles.meta,
+                style: context.tsMeta,
               ),
             ],
           ]),
@@ -490,6 +490,7 @@ class _AddPromoSheetState extends State<_AddPromoSheet> {
   final _valueCtrl   = TextEditingController();
   final _minCtrl     = TextEditingController(text: '0');
   final _maxCtrl     = TextEditingController();
+  final _limitCtrl   = TextEditingController();
   PromotionDiscountType _type = PromotionDiscountType.percentage;
   DateTime? _startsAt;
   DateTime? _endsAt;
@@ -504,6 +505,7 @@ class _AddPromoSheetState extends State<_AddPromoSheet> {
     _valueCtrl.dispose();
     _minCtrl.dispose();
     _maxCtrl.dispose();
+    _limitCtrl.dispose();
     super.dispose();
   }
 
@@ -535,9 +537,9 @@ class _AddPromoSheetState extends State<_AddPromoSheet> {
       setState(() => _error = 'Promo code is required');
       return;
     }
+    final rawValue = _valueCtrl.text.trim().replaceAll('%', '').replaceAll(',', '').trim();
     if (_type != PromotionDiscountType.freeDelivery &&
-        (_valueCtrl.text.trim().isEmpty ||
-            double.tryParse(_valueCtrl.text.trim()) == null)) {
+        (rawValue.isEmpty || double.tryParse(rawValue) == null)) {
       setState(() => _error = 'Enter a valid discount value');
       return;
     }
@@ -552,12 +554,14 @@ class _AddPromoSheetState extends State<_AddPromoSheet> {
         'discountType': _typeString(_type),
         'discountValue': _type == PromotionDiscountType.freeDelivery
             ? 0
-            : double.tryParse(_valueCtrl.text.trim()) ?? 0,
+            : double.tryParse(rawValue) ?? 0,
         'minimumSubtotalAmount':
             double.tryParse(_minCtrl.text.trim()) ?? 0,
         if (_maxCtrl.text.trim().isNotEmpty)
           'maximumDiscountAmount':
               double.tryParse(_maxCtrl.text.trim()),
+        if (_limitCtrl.text.trim().isNotEmpty)
+          'perCustomerLimit': int.tryParse(_limitCtrl.text.trim()),
         'isActive': true,
         if (_startsAt != null) 'startsAt': _startsAt!.toIso8601String(),
         if (_endsAt != null) 'endsAt': _endsAt!.toIso8601String(),
@@ -656,6 +660,12 @@ class _AddPromoSheetState extends State<_AddPromoSheet> {
                     keyboardType: TextInputType.number,
                   ),
                 ],
+                const SizedBox(height: Spacing.sm),
+                _Field(
+                  controller: _limitCtrl,
+                  label: 'Per-customer use limit (optional, e.g. 1)',
+                  keyboardType: TextInputType.number,
+                ),
                 const SizedBox(height: Spacing.base),
                 const _SLabel('Validity period'),
                 Row(children: [
@@ -739,7 +749,7 @@ class _SheetHeader extends StatelessWidget {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: context.appColors.border,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -747,12 +757,12 @@ class _SheetHeader extends StatelessWidget {
           const SizedBox(height: Spacing.md),
           Row(children: [
             Expanded(
-                child: Text(title, style: AppTextStyles.sectionHead)),
+                child: Text(title, style: context.tsSectionHead)),
             if (onClose != null)
               IconButton(
                 icon: const Icon(Icons.close),
                 onPressed: onClose,
-                color: AppColors.textMuted,
+                color: context.appColors.textMuted,
                 iconSize: 20,
               ),
           ]),
@@ -768,8 +778,8 @@ class _SLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: Spacing.xs),
         child: Text(text,
-            style: AppTextStyles.eyebrow
-                .copyWith(color: AppColors.textMuted, fontSize: 10)),
+            style: context.tsEyebrow
+                .copyWith(color: context.appColors.textMuted, fontSize: 10)),
       );
 }
 
@@ -781,7 +791,7 @@ class _ErrorBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(Spacing.sm),
         decoration: BoxDecoration(
-          color: AppColors.dangerBg,
+          color: context.appColors.dangerBg,
           borderRadius: BorderRadius.circular(Spacing.radiusMd),
           border: Border.all(color: AppColors.danger.withAlpha(60)),
         ),
@@ -791,8 +801,7 @@ class _ErrorBanner extends StatelessWidget {
           const SizedBox(width: Spacing.xs),
           Expanded(
             child: Text(message,
-                style:
-                    AppTextStyles.meta.copyWith(color: AppColors.danger)),
+                style: context.tsMeta.copyWith(color: AppColors.danger)),
           ),
         ]),
       );
@@ -811,15 +820,17 @@ class _DateChip extends StatelessWidget {
   final VoidCallback? onClear;
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return GestureDetector(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(
               horizontal: Spacing.sm, vertical: Spacing.sm),
           decoration: BoxDecoration(
-            color: AppColors.surface1,
+            color: c.subtle,
             borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: c.border),
           ),
           child: Row(children: [
             const Icon(Icons.calendar_today_rounded,
@@ -829,10 +840,10 @@ class _DateChip extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(label, style: AppTextStyles.meta),
+                  Text(label, style: context.tsMeta),
                   Text(value,
-                      style: AppTextStyles.caption.copyWith(
-                        color: AppColors.textPrimary,
+                      style: context.tsCaption.copyWith(
+                        color: c.textPrimary,
                         fontWeight: FontWeight.w600,
                       ),
                       overflow: TextOverflow.ellipsis),
@@ -842,12 +853,13 @@ class _DateChip extends StatelessWidget {
             if (onClear != null)
               GestureDetector(
                 onTap: onClear,
-                child: const Icon(Icons.close_rounded,
-                    size: 14, color: AppColors.textMuted),
+                child: Icon(Icons.close_rounded,
+                    size: 14, color: c.textMuted),
               ),
           ]),
         ),
       );
+  }
 }
 
 class _Field extends StatelessWidget {
@@ -873,21 +885,21 @@ class _Field extends StatelessWidget {
       keyboardType: keyboardType,
       maxLines: maxLines,
       textCapitalization: textCapitalization,
-      style: AppTextStyles.body,
+      style: context.tsBody,
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        labelStyle: AppTextStyles.meta,
-        hintStyle: AppTextStyles.meta,
+        labelStyle: context.tsMeta,
+        hintStyle: context.tsMeta,
         filled: true,
-        fillColor: AppColors.surface1,
+        fillColor: context.appColors.subtle,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Spacing.radiusMd),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: context.appColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Spacing.radiusMd),
-          borderSide: const BorderSide(color: AppColors.border),
+          borderSide: BorderSide(color: context.appColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Spacing.radiusMd),
@@ -917,21 +929,15 @@ class _TypeBtn extends StatelessWidget {
           padding:
               const EdgeInsets.symmetric(vertical: Spacing.sm),
           decoration: BoxDecoration(
-            color:
-                selected ? AppColors.primary : AppColors.surface1,
-            borderRadius:
-                BorderRadius.circular(Spacing.radiusMd),
+            color: selected ? AppColors.primary : context.appColors.subtle,
+            borderRadius: BorderRadius.circular(Spacing.radiusMd),
             border: Border.all(
-                color: selected
-                    ? AppColors.primary
-                    : AppColors.border),
+                color: selected ? AppColors.primary : context.appColors.border),
           ),
           child: Center(
             child: Text(label,
-                style: AppTextStyles.eyebrow.copyWith(
-                  color: selected
-                      ? AppColors.cardWhite
-                      : AppColors.textSecondary,
+                style: context.tsEyebrow.copyWith(
+                  color: selected ? Colors.white : context.appColors.textSecondary,
                   fontSize: 11,
                 )),
           ),
@@ -958,6 +964,7 @@ class _EditPromoSheetState extends State<_EditPromoSheet> {
   late final TextEditingController _valueCtrl;
   late final TextEditingController _minCtrl;
   late final TextEditingController _maxCtrl;
+  late final TextEditingController _limitCtrl;
   late PromotionDiscountType _type;
   late bool _isActive;
   DateTime? _startsAt;
@@ -981,6 +988,10 @@ class _EditPromoSheetState extends State<_EditPromoSheet> {
         text: p.maximumDiscountAmount != null
             ? p.maximumDiscountAmount!.toStringAsFixed(0)
             : '');
+    _limitCtrl = TextEditingController(
+        text: p.perCustomerLimit != null
+            ? p.perCustomerLimit.toString()
+            : '');
     _type     = p.discountType;
     _isActive = p.isActive;
     _startsAt = p.startsAt;
@@ -994,6 +1005,7 @@ class _EditPromoSheetState extends State<_EditPromoSheet> {
     _valueCtrl.dispose();
     _minCtrl.dispose();
     _maxCtrl.dispose();
+    _limitCtrl.dispose();
     super.dispose();
   }
 
@@ -1047,6 +1059,10 @@ class _EditPromoSheetState extends State<_EditPromoSheet> {
             double.tryParse(_minCtrl.text.trim()),
         'maximumDiscountAmount':
             double.tryParse(_maxCtrl.text.trim()),
+        'perCustomerLimit':
+            _limitCtrl.text.trim().isEmpty
+                ? null
+                : int.tryParse(_limitCtrl.text.trim()),
         'isActive': _isActive,
         if (_startsAt != null) 'startsAt': _startsAt!.toIso8601String(),
         if (_endsAt != null)   'endsAt':   _endsAt!.toIso8601String(),
@@ -1089,16 +1105,16 @@ class _EditPromoSheetState extends State<_EditPromoSheet> {
                 padding: const EdgeInsets.symmetric(
                     horizontal: Spacing.md, vertical: Spacing.sm),
                 decoration: BoxDecoration(
-                  color: AppColors.surface1,
+                  color: context.appColors.subtle,
                   borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: context.appColors.border),
                 ),
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Promo code', style: AppTextStyles.meta),
+                      Text('Promo code', style: context.tsMeta),
                       Text(widget.promo.code,
-                          style: AppTextStyles.cardTitle
+                          style: context.tsCardTitle
                               .copyWith(color: AppColors.primary)),
                     ]),
               ),
@@ -1178,6 +1194,13 @@ class _EditPromoSheetState extends State<_EditPromoSheet> {
                   ),
                 ),
               ]),
+              const SizedBox(height: Spacing.sm),
+              _Field(
+                controller: _limitCtrl,
+                label: 'Per-customer use limit (optional)',
+                hint: 'e.g. 1',
+                keyboardType: TextInputType.number,
+              ),
               const SizedBox(height: Spacing.base),
 
               // ── Validity ──
@@ -1213,11 +1236,11 @@ class _EditPromoSheetState extends State<_EditPromoSheet> {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Active',
-                            style: AppTextStyles.cardTitle),
+                        Text('Active',
+                            style: context.tsCardTitle),
                         Text('Show to customers',
-                            style: AppTextStyles.meta
-                                .copyWith(color: AppColors.textMuted)),
+                            style: context.tsMeta
+                                .copyWith(color: context.appColors.textMuted)),
                       ]),
                 ),
                 Switch.adaptive(

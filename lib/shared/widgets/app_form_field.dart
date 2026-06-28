@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_colors_ext.dart';
 import '../../app/theme/app_text_styles.dart';
 import '../../app/theme/spacing.dart';
 
@@ -13,7 +14,7 @@ class AppFieldLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 4),
-        child: Text(text, style: AppTextStyles.eyebrow.copyWith(fontSize: 10)),
+        child: Text(text, style: context.tsEyebrow.copyWith(fontSize: 10)),
       );
 }
 
@@ -43,48 +44,50 @@ class AppFormField extends StatelessWidget {
   final bool enabled;
 
   @override
-  Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        validator: validator,
-        keyboardType: keyboardType,
-        inputFormatters: inputFormatters,
-        maxLines: maxLines,
-        enabled: enabled,
-        style: AppTextStyles.body,
-        decoration: InputDecoration(
-          hintText: hint,
-          hintStyle: AppTextStyles.meta,
-          suffixText: suffixText,
-          prefixText: prefixText,
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: Spacing.md, vertical: 10),
-          filled: true,
-          fillColor: enabled ? AppColors.surface1 : AppColors.appBackground,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            borderSide: const BorderSide(color: AppColors.border),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            borderSide: const BorderSide(color: AppColors.border),
-          ),
-          disabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            borderSide: BorderSide(color: AppColors.border.withAlpha(120)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            borderSide:
-                const BorderSide(color: AppColors.primary, width: 1.5),
-          ),
-          errorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            borderSide: const BorderSide(color: AppColors.danger),
-          ),
-          focusedErrorBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
-          ),
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return TextFormField(
+      controller: controller,
+      validator: validator,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      maxLines: maxLines,
+      enabled: enabled,
+      style: context.tsBody,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: context.tsMeta,
+        suffixText: suffixText,
+        prefixText: prefixText,
+        contentPadding: const EdgeInsets.symmetric(
+            horizontal: Spacing.md, vertical: 10),
+        filled: true,
+        fillColor: enabled ? c.subtle : c.bg,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Spacing.radiusMd),
+          borderSide: BorderSide(color: c.border),
         ),
-      );
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Spacing.radiusMd),
+          borderSide: BorderSide(color: c.border),
+        ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Spacing.radiusMd),
+          borderSide: BorderSide(color: c.border.withAlpha(120)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Spacing.radiusMd),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Spacing.radiusMd),
+          borderSide: const BorderSide(color: AppColors.danger),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Spacing.radiusMd),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.5),
+        ),
+      ),
+    );
+  }
 }

@@ -1,24 +1,34 @@
-import '../../../../core/network/api_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+// Keys
+const _kOrderNotif  = 'settings.orderNotifications';
+const _kStockAlerts = 'settings.stockAlerts';
+const _kPromoNotif  = 'settings.promoNotifications';
+const _kAutoAccept  = 'settings.autoAcceptOrders';
+const _kPrepTime    = 'settings.defaultPrepTimeMinutes';
 
 class SettingsRemoteDataSource {
-  const SettingsRemoteDataSource(this._api);
-  final ApiClient _api;
+  const SettingsRemoteDataSource();
 
   Future<MerchantSettings> getSettings() async {
-    final res = await _api.get<Map<String, dynamic>>('/merchant/settings');
-    return MerchantSettings.fromJson(
-        res.data?['data'] as Map<String, dynamic>? ?? {});
+    final prefs = await SharedPreferences.getInstance();
+    return MerchantSettings(
+      orderNotifications:     prefs.getBool(_kOrderNotif)  ?? true,
+      stockAlerts:            prefs.getBool(_kStockAlerts) ?? true,
+      promoNotifications:     prefs.getBool(_kPromoNotif)  ?? false,
+      autoAcceptOrders:       prefs.getBool(_kAutoAccept)  ?? false,
+      defaultPrepTimeMinutes: prefs.getInt(_kPrepTime)     ?? 25,
+    );
   }
 
   Future<void> updateSettings(Map<String, dynamic> body) async {
-    await _api.patch<Map<String, dynamic>>('/merchant/settings', data: body);
-  }
-
-  Future<void> updatePrepTime(int minutes) async {
-    await _api.patch<Map<String, dynamic>>(
-      '/merchant/settings',
-      data: {'defaultPrepTimeMinutes': minutes},
-    );
+    final prefs = await SharedPreferences.getInstance();
+    for (final entry in body.entries) {
+      final v = entry.value;
+      if (v is bool)   await prefs.setBool(entry.key, v);
+      if (v is int)    await prefs.setInt(entry.key, v);
+      if (v is String) await prefs.setString(entry.key, v);
+    }
   }
 }
 

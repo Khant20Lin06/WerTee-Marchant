@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -345,14 +346,16 @@ class _BranchPill extends StatelessWidget {
   final String name;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
             padding: const EdgeInsets.symmetric(
                 horizontal: Spacing.sm, vertical: 4),
             decoration: BoxDecoration(
-              color: AppColors.primarySurface,
+              color: c.brandMuted,
               borderRadius: BorderRadius.circular(Spacing.radiusPill),
               border: Border.all(color: AppColors.primary.withAlpha(60)),
             ),
@@ -367,6 +370,7 @@ class _BranchPill extends StatelessWidget {
           ),
         ],
       );
+  }
 }
 
 // ── Period bar ────────────────────────────────────────────────────────────────
@@ -378,13 +382,14 @@ class _PeriodBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       height: 36,
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: AppColors.surface1,
+        color: c.subtle,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Row(
         children: ReportPeriod.values.map((p) {
@@ -395,7 +400,7 @@ class _PeriodBar extends StatelessWidget {
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 decoration: BoxDecoration(
-                  color: sel ? AppColors.cardWhite : Colors.transparent,
+                  color: sel ? c.card : Colors.transparent,
                   borderRadius: BorderRadius.circular(Spacing.radiusSm),
                   boxShadow: sel
                       ? [
@@ -412,7 +417,7 @@ class _PeriodBar extends StatelessWidget {
                     p.label,
                     style: AppTextStyles.eyebrow.copyWith(
                       color:
-                          sel ? AppColors.textPrimary : AppColors.textMuted,
+                          sel ? c.textPrimary : c.textMuted,
                       fontSize: 10,
                     ),
                   ),
@@ -577,12 +582,13 @@ class _StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Row(children: [
         Container(
@@ -651,23 +657,24 @@ class _BarChartState extends State<_BarChart> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     final nonZero = widget.points.where((p) => p > 0).toList();
     if (nonZero.isEmpty) {
       return Container(
         height: 160,
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: c.card,
           borderRadius: BorderRadius.circular(Spacing.radiusLg),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: c.border),
         ),
-        child: const Center(
+        child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.bar_chart_rounded,
-                  size: 32, color: AppColors.border),
-              SizedBox(height: Spacing.xs),
-              Text('No revenue data', style: AppTextStyles.meta),
+                  size: 32, color: c.border),
+              const SizedBox(height: Spacing.xs),
+              const Text('No revenue data', style: AppTextStyles.meta),
             ],
           ),
         ),
@@ -682,9 +689,9 @@ class _BarChartState extends State<_BarChart> {
       padding: const EdgeInsets.fromLTRB(
           Spacing.md, Spacing.md, Spacing.md, 0),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(children: [
         // Tooltip
@@ -723,7 +730,7 @@ class _BarChartState extends State<_BarChart> {
         SizedBox(
           height: 100,
           child: CustomPaint(
-            painter: _GridPainter(max: max),
+            painter: _GridPainter(max: max, borderColor: c.border),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: List.generate(pts.length, (i) {
@@ -749,7 +756,7 @@ class _BarChartState extends State<_BarChart> {
                                       ? (isHov
                                           ? AppColors.primary
                                           : AppColors.primary.withAlpha(160))
-                                      : AppColors.surface1,
+                                      : c.subtle,
                                   borderRadius: const BorderRadius.vertical(
                                       top: Radius.circular(3)),
                                 ),
@@ -786,14 +793,15 @@ class _BarChartState extends State<_BarChart> {
 }
 
 class _GridPainter extends CustomPainter {
-  const _GridPainter({required this.max});
+  const _GridPainter({required this.max, required this.borderColor});
   final double max;
+  final Color borderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (max <= 0) return;
     final paint = Paint()
-      ..color = AppColors.border.withAlpha(120)
+      ..color = borderColor.withAlpha(120)
       ..strokeWidth = 0.5;
     // 3 horizontal grid lines at 25%, 50%, 75%
     for (final ratio in [0.25, 0.5, 0.75]) {
@@ -820,12 +828,13 @@ class _OrderBreakdown extends StatelessWidget {
       (label: 'Cancelled',   count: data.cancelled, color: AppColors.danger),
       (label: 'In Progress', count: live,            color: AppColors.pickup),
     ];
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
         // Mini donut
@@ -834,10 +843,11 @@ class _OrderBreakdown extends StatelessWidget {
           height: 72,
           child: CustomPaint(
             painter: _DonutPainter(
-              delivered:  data.delivered,
-              cancelled:  data.cancelled,
-              inProgress: live,
-              total:      data.orders,
+              delivered:   data.delivered,
+              cancelled:   data.cancelled,
+              inProgress:  live,
+              total:       data.orders,
+              borderColor: c.border,
             ),
             child: Center(
               child: Text(
@@ -872,7 +882,7 @@ class _OrderBreakdown extends StatelessWidget {
                       child: LinearProgressIndicator(
                         value: pct,
                         minHeight: 5,
-                        backgroundColor: AppColors.surface2,
+                        backgroundColor: c.surface2,
                         valueColor:
                             AlwaysStoppedAnimation<Color>(r.color),
                       ),
@@ -894,17 +904,19 @@ class _DonutPainter extends CustomPainter {
     required this.cancelled,
     required this.inProgress,
     required this.total,
+    required this.borderColor,
   });
   final int delivered;
   final int cancelled;
   final int inProgress;
   final int total;
+  final Color borderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     if (total == 0) {
       final bg = Paint()
-        ..color = AppColors.border
+        ..color = borderColor
         ..style = PaintingStyle.stroke
         ..strokeWidth = 10;
       canvas.drawCircle(
@@ -958,13 +970,14 @@ class _TopItemsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     final maxCount = items.first.count;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         children: List.generate(items.length, (i) {
@@ -984,7 +997,7 @@ class _TopItemsList extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: i == 0
                           ? AppColors.primary
-                          : AppColors.surface2,
+                          : c.surface2,
                       borderRadius:
                           BorderRadius.circular(Spacing.radiusSm),
                     ),
@@ -995,7 +1008,7 @@ class _TopItemsList extends StatelessWidget {
                           fontSize: 9,
                           color: i == 0
                               ? Colors.white
-                              : AppColors.textMuted,
+                              : c.textMuted,
                         ),
                       ),
                     ),
@@ -1010,7 +1023,7 @@ class _TopItemsList extends StatelessWidget {
                         style: AppTextStyles.meta),
                     Text('${fmt.format(item.revenue)} MMK',
                         style: AppTextStyles.caption
-                            .copyWith(color: AppColors.textMuted)),
+                            .copyWith(color: c.textMuted)),
                   ]),
                 ]),
                 const SizedBox(height: 6),
@@ -1019,7 +1032,7 @@ class _TopItemsList extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: ratio,
                     minHeight: 5,
-                    backgroundColor: AppColors.surface2,
+                    backgroundColor: c.surface2,
                     valueColor: AlwaysStoppedAnimation<Color>(
                       i == 0 ? AppColors.primary : AppColors.primary.withAlpha(120),
                     ),
@@ -1041,12 +1054,14 @@ class _EmptyTopItems extends StatelessWidget {
   final ReportPeriod period;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Container(
         padding: const EdgeInsets.all(Spacing.base),
         decoration: BoxDecoration(
-          color: AppColors.cardWhite,
+          color: c.card,
           borderRadius: BorderRadius.circular(Spacing.radiusLg),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: c.border),
         ),
         child: Center(
           child: Text(
@@ -1055,6 +1070,7 @@ class _EmptyTopItems extends StatelessWidget {
           ),
         ),
       );
+  }
 }
 
 class _EmptyCustomRange extends StatelessWidget {
@@ -1062,13 +1078,15 @@ class _EmptyCustomRange extends StatelessWidget {
   final VoidCallback onPick;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const SizedBox(height: Spacing.xl),
-            const Icon(Icons.date_range_rounded,
-                size: 48, color: AppColors.border),
+            Icon(Icons.date_range_rounded,
+                size: 48, color: c.border),
             const SizedBox(height: Spacing.md),
             const Text('Select a date range to view reports',
                 style: AppTextStyles.meta),
@@ -1089,4 +1107,5 @@ class _EmptyCustomRange extends StatelessWidget {
           ],
         ),
       );
+  }
 }

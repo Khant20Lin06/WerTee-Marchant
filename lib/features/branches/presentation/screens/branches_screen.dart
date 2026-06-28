@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/errors/error_mapper.dart';
@@ -262,7 +263,7 @@ class BranchesScreen extends ConsumerWidget {
       sidebar: const MerchantSidebar(),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.primary,
-        foregroundColor: AppColors.cardWhite,
+        foregroundColor: Colors.white,
         icon: const Icon(Icons.add_rounded),
         label: const Text('Add Branch'),
         onPressed: () => _showSheet(context, ref, null),
@@ -315,12 +316,13 @@ class _BranchTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isActive = branch.isActive;
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Row(children: [
         Container(
@@ -329,13 +331,13 @@ class _BranchTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: isActive
                 ? AppColors.primary.withAlpha(20)
-                : AppColors.surface2,
+                : c.surface2,
             borderRadius: BorderRadius.circular(Spacing.radiusSm),
           ),
           child: Icon(
             Icons.store_outlined,
             size: 20,
-            color: isActive ? AppColors.primary : AppColors.textMuted,
+            color: isActive ? AppColors.primary : c.textMuted,
           ),
         ),
         const SizedBox(width: Spacing.md),
@@ -354,38 +356,34 @@ class _BranchTile extends StatelessWidget {
               ]),
               const SizedBox(height: 2),
               Text(branch.township,
-                  style: AppTextStyles.meta
-                      .copyWith(color: AppColors.textMuted)),
+                  style: AppTextStyles.meta.copyWith(color: c.textMuted)),
               if (branch.line1 != null) ...[
                 const SizedBox(height: 1),
                 Text(branch.line1!,
-                    style: AppTextStyles.meta
-                        .copyWith(color: AppColors.textMuted),
+                    style: AppTextStyles.meta.copyWith(color: c.textMuted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
               ],
               if (branch.contactPhone != null) ...[
                 const SizedBox(height: 2),
                 Row(children: [
-                  const Icon(Icons.phone_outlined,
-                      size: 11, color: AppColors.textMuted),
+                  Icon(Icons.phone_outlined,
+                      size: 11, color: c.textMuted),
                   const SizedBox(width: 3),
                   Text(branch.contactPhone!,
-                      style: AppTextStyles.meta
-                          .copyWith(color: AppColors.textMuted)),
+                      style: AppTextStyles.meta.copyWith(color: c.textMuted)),
                 ]),
               ],
               if (branch.zones.isNotEmpty) ...[
                 const SizedBox(height: 2),
                 Row(children: [
-                  const Icon(Icons.location_on_outlined,
-                      size: 11, color: AppColors.textMuted),
+                  Icon(Icons.location_on_outlined,
+                      size: 11, color: c.textMuted),
                   const SizedBox(width: 3),
                   Expanded(
                     child: Text(
                       branch.zones.map((z) => z.name).join(', '),
-                      style: AppTextStyles.meta
-                          .copyWith(color: AppColors.textMuted),
+                      style: AppTextStyles.meta.copyWith(color: c.textMuted),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -397,8 +395,8 @@ class _BranchTile extends StatelessWidget {
         ),
         IconButton(
           onPressed: onEdit,
-          icon: const Icon(Icons.edit_outlined,
-              size: 18, color: AppColors.textSecondary),
+          icon: Icon(Icons.edit_outlined,
+              size: 18, color: c.textSecondary),
           tooltip: 'Edit branch',
         ),
       ]),
@@ -417,14 +415,14 @@ class _StatusBadge extends StatelessWidget {
         decoration: BoxDecoration(
           color: active
               ? AppColors.success.withAlpha(25)
-              : AppColors.surface2,
+              : context.appColors.surface2,
           borderRadius: BorderRadius.circular(Spacing.radiusPill),
         ),
         child: Text(
           active ? 'Active' : 'Inactive',
           style: AppTextStyles.eyebrow.copyWith(
             fontSize: 9,
-            color: active ? AppColors.success : AppColors.textMuted,
+            color: active ? AppColors.success : context.appColors.textMuted,
           ),
         ),
       );
@@ -525,10 +523,12 @@ class _BranchSheetState extends ConsumerState<_BranchSheet> {
       initialChildSize: 0.85,
       minChildSize: 0.5,
       maxChildSize: 0.95,
-      builder: (_, controller) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardWhite,
-          borderRadius: BorderRadius.vertical(
+      builder: (_, controller) {
+        final c = context.appColors;
+        return Container(
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: const BorderRadius.vertical(
               top: Radius.circular(Spacing.radiusLg)),
         ),
         child: Form(
@@ -541,7 +541,7 @@ class _BranchSheetState extends ConsumerState<_BranchSheet> {
                 width: 36,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: c.border,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -559,12 +559,11 @@ class _BranchSheetState extends ConsumerState<_BranchSheet> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close_rounded,
-                      color: AppColors.textMuted),
+                  icon: Icon(Icons.close_rounded, color: c.textMuted),
                 ),
               ]),
             ),
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: c.border),
 
             // Body
             Expanded(
@@ -577,7 +576,7 @@ class _BranchSheetState extends ConsumerState<_BranchSheet> {
                     Container(
                       padding: const EdgeInsets.all(Spacing.sm),
                       decoration: BoxDecoration(
-                        color: AppColors.dangerBg,
+                        color: c.dangerBg,
                         borderRadius:
                             BorderRadius.circular(Spacing.radiusSm),
                         border: Border.all(
@@ -690,13 +689,13 @@ class _BranchSheetState extends ConsumerState<_BranchSheet> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: Spacing.md, vertical: Spacing.sm),
                     decoration: BoxDecoration(
-                      color: AppColors.surface1,
+                      color: c.subtle,
                       borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                      border: Border.all(color: AppColors.border),
+                      border: Border.all(color: c.border),
                     ),
                     child: Row(children: [
-                      const Icon(Icons.toggle_on_outlined,
-                          size: 18, color: AppColors.textSecondary),
+                      Icon(Icons.toggle_on_outlined,
+                          size: 18, color: c.textSecondary),
                       const SizedBox(width: Spacing.sm),
                       Expanded(
                         child: Column(
@@ -706,7 +705,7 @@ class _BranchSheetState extends ConsumerState<_BranchSheet> {
                                 style: AppTextStyles.cardTitle),
                             Text('Inactive branches won\'t receive orders',
                                 style: AppTextStyles.meta
-                                    .copyWith(color: AppColors.textMuted)),
+                                    .copyWith(color: c.textMuted)),
                           ],
                         ),
                       ),
@@ -745,7 +744,7 @@ class _BranchSheetState extends ConsumerState<_BranchSheet> {
                             return Text(
                               'No active zones available',
                               style: AppTextStyles.meta
-                                  .copyWith(color: AppColors.textMuted),
+                                  .copyWith(color: context.appColors.textMuted),
                             );
                           }
                           return Wrap(
@@ -770,14 +769,14 @@ class _BranchSheetState extends ConsumerState<_BranchSheet> {
                                   decoration: BoxDecoration(
                                     color: selected
                                         ? AppColors.primary.withAlpha(20)
-                                        : AppColors.surface1,
+                                        : context.appColors.subtle,
                                     borderRadius: BorderRadius.circular(
                                       Spacing.radiusPill,
                                     ),
                                     border: Border.all(
                                       color: selected
                                           ? AppColors.primary
-                                          : AppColors.border,
+                                          : context.appColors.border,
                                     ),
                                   ),
                                   child: Row(
@@ -797,7 +796,7 @@ class _BranchSheetState extends ConsumerState<_BranchSheet> {
                                             AppTextStyles.caption.copyWith(
                                           color: selected
                                               ? AppColors.primary
-                                              : AppColors.textSecondary,
+                                              : context.appColors.textSecondary,
                                           fontWeight: selected
                                               ? FontWeight.w600
                                               : null,
@@ -847,7 +846,8 @@ class _BranchSheetState extends ConsumerState<_BranchSheet> {
             ),
           ]),
         ),
-      ),
+      );
+      },
     );
   }
 }
@@ -868,7 +868,7 @@ class _ErrorState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: AppColors.dangerBg,
+                color: context.appColors.dangerBg,
                 borderRadius: BorderRadius.circular(Spacing.radiusLg),
               ),
               child: const Icon(Icons.error_outline_rounded,
@@ -880,7 +880,7 @@ class _ErrorState extends StatelessWidget {
             const SizedBox(height: Spacing.xs),
             Text(
               message,
-              style: AppTextStyles.body.copyWith(color: AppColors.textMuted),
+              style: AppTextStyles.body.copyWith(color: context.appColors.textMuted),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: Spacing.base),
@@ -915,7 +915,7 @@ class _EmptyState extends StatelessWidget {
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: AppColors.primarySurface,
+                color: context.appColors.brandMuted,
                 borderRadius: BorderRadius.circular(Spacing.radiusLg),
               ),
               child: const Icon(Icons.store_outlined,
@@ -926,8 +926,7 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: Spacing.xs),
             Text(
               'Add your first branch to start receiving orders.',
-              style:
-                  AppTextStyles.body.copyWith(color: AppColors.textMuted),
+              style: AppTextStyles.body.copyWith(color: context.appColors.textMuted),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: Spacing.base),

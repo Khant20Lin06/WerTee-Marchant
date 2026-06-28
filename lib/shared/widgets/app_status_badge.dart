@@ -25,7 +25,7 @@ class AppStatusBadge extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: AppTextStyles.meta.copyWith(
+          style: context.tsMeta.copyWith(
             color: color,
             fontWeight: FontWeight.w600,
           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -39,18 +40,18 @@ class _NoBranch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ResponsiveScaffold(
+    return ResponsiveScaffold(
       title: 'Availability',
-      sidebar: MerchantSidebar(),
+      sidebar: const MerchantSidebar(),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.store_outlined, size: 56, color: AppColors.textMuted),
-            SizedBox(height: Spacing.base),
-            Text('No branch found', style: AppTextStyles.sectionHead),
-            SizedBox(height: Spacing.xs),
-            Text('Please set up a branch in Settings.',
+            Icon(Icons.store_outlined, size: 56, color: context.appColors.textMuted),
+            const SizedBox(height: Spacing.base),
+            const Text('No branch found', style: AppTextStyles.sectionHead),
+            const SizedBox(height: Spacing.xs),
+            const Text('Please set up a branch in Settings.',
                 style: AppTextStyles.body),
           ],
         ),
@@ -96,8 +97,8 @@ class _AvailabilityBody extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(Spacing.screenH),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.wifi_off_rounded,
-                size: 48, color: AppColors.textMuted),
+            Icon(Icons.wifi_off_rounded,
+                size: 48, color: context.appColors.textMuted),
             const SizedBox(height: Spacing.md),
             Text(state.errorMessage!, style: AppTextStyles.body),
             const SizedBox(height: Spacing.md),
@@ -195,17 +196,17 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isOpen ? AppColors.success : AppColors.textMuted;
-    final bg = isOpen ? AppColors.successBg : AppColors.surface1;
-    final borderColor =
-        isOpen ? AppColors.success.withAlpha(60) : AppColors.border;
+    final c = context.appColors;
+    final color = isOpen ? AppColors.success : c.textMuted;
+    final bg = isOpen ? c.successBg : c.subtle;
+    final borderColor = isOpen ? AppColors.success.withAlpha(60) : c.border;
 
     return Container(
       padding: const EdgeInsets.all(Spacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         children: [
@@ -384,12 +385,13 @@ class _ScheduleCardState extends State<_ScheduleCard> {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -407,7 +409,7 @@ class _ScheduleCardState extends State<_ScheduleCard> {
                 padding: const EdgeInsets.symmetric(
                     horizontal: Spacing.sm, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppColors.warningBg,
+                  color: c.warningBg,
                   borderRadius: BorderRadius.circular(Spacing.radiusPill),
                 ),
                 child: Text('Unsaved',
@@ -440,7 +442,7 @@ class _ScheduleCardState extends State<_ScheduleCard> {
             Container(
               padding: const EdgeInsets.all(Spacing.sm),
               decoration: BoxDecoration(
-                color: AppColors.successBg,
+                color: c.successBg,
                 borderRadius: BorderRadius.circular(Spacing.radiusMd),
               ),
               child: Row(children: [
@@ -464,7 +466,7 @@ class _ScheduleCardState extends State<_ScheduleCard> {
                   (_dirty && !widget.isSaving) ? _save : null,
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.primary,
-                disabledBackgroundColor: AppColors.border,
+                disabledBackgroundColor: c.border,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(Spacing.radiusMd),
                 ),
@@ -520,8 +522,8 @@ class _DayRow extends StatelessWidget {
               label,
               style: AppTextStyles.body.copyWith(
                 color: schedule.open
-                    ? AppColors.textPrimary
-                    : AppColors.textMuted,
+                    ? context.appColors.textPrimary
+                    : context.appColors.textMuted,
               ),
             ),
           ),
@@ -542,8 +544,8 @@ class _DayRow extends StatelessWidget {
               padding:
                   const EdgeInsets.symmetric(horizontal: Spacing.xs),
               child: Text('–',
-                  style:
-                      AppTextStyles.meta.copyWith(color: AppColors.textMuted)),
+                  style: AppTextStyles.meta.copyWith(
+                      color: context.appColors.textMuted)),
             ),
             _TimeChip(
               time: schedule.closeTime ?? '22:00',
@@ -552,7 +554,7 @@ class _DayRow extends StatelessWidget {
           ] else
             Text('Closed',
                 style: AppTextStyles.meta
-                    .copyWith(color: AppColors.textMuted)),
+                    .copyWith(color: context.appColors.textMuted)),
         ],
       ),
     );
@@ -571,9 +573,9 @@ class _TimeChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(
               horizontal: Spacing.sm, vertical: 4),
           decoration: BoxDecoration(
-            color: AppColors.primarySurface,
+            color: context.appColors.brandMuted,
             borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            border: Border.all(color: AppColors.primaryBorder),
+            border: Border.all(color: context.appColors.brandBorder),
           ),
           child: Text(
             time,
@@ -596,7 +598,7 @@ class _ErrorBanner extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.all(Spacing.md),
         decoration: BoxDecoration(
-          color: AppColors.dangerBg,
+          color: context.appColors.dangerBg,
           borderRadius: BorderRadius.circular(Spacing.radiusMd),
           border: Border.all(color: AppColors.danger.withAlpha(60)),
         ),

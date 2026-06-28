@@ -15,6 +15,8 @@ import '../../features/reports/presentation/screens/reports_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/availability/presentation/screens/availability_screen.dart';
 import '../../features/item_options/presentation/screens/item_options_screen.dart';
+import '../../features/variant_combinations/presentation/screens/variant_combinations_screen.dart';
+import '../../features/item_options/domain/entities/item_option_group.dart';
 import '../../features/menu_categories/presentation/screens/menu_categories_screen.dart';
 import '../../features/branches/presentation/screens/branches_screen.dart';
 import '../../features/staff/presentation/screens/staff_screen.dart';
@@ -105,6 +107,19 @@ GoRouter buildAppRouter(Ref ref) {
             branchId: params['branchId'] ?? '',
             itemId:   params['itemId'] ?? '',
             itemName: params['itemName'] ?? 'Item',
+          );
+        },
+      ),
+      GoRoute(
+        path: RouteNames.variantCombinations,
+        builder: (_, state) {
+          final params = state.uri.queryParameters;
+          final extra = state.extra as List<ItemOptionGroup>? ?? [];
+          return VariantCombinationsScreen(
+            branchId:      params['branchId'] ?? '',
+            itemId:        params['itemId'] ?? '',
+            itemName:      params['itemName'] ?? 'Item',
+            variantGroups: extra,
           );
         },
       ),

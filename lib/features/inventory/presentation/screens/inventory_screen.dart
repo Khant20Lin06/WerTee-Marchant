@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -19,13 +20,13 @@ class InventoryScreen extends ConsumerWidget {
     final branchAsync = ref.watch(activeBranchIdProvider);
 
     return branchAsync.when(
-      loading: () => const Scaffold(
-        backgroundColor: AppColors.appBackground,
-        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      loading: () => Scaffold(
+        backgroundColor: context.appColors.bg,
+        body: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (e, _) => Scaffold(
-        backgroundColor: AppColors.appBackground,
-        body: Center(child: Text(e.toString(), style: AppTextStyles.body)),
+        backgroundColor: context.appColors.bg,
+        body: Center(child: Text(e.toString())),
       ),
       data: (branchId) => branchId.isEmpty
           ? const _NoBranch()
@@ -41,14 +42,15 @@ class _NoBranch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const ResponsiveScaffold(
+    final c = context.appColors;
+    return ResponsiveScaffold(
       title: 'Inventory',
-      sidebar: MerchantSidebar(),
+      sidebar: const MerchantSidebar(),
       body: Center(
         child: _EmptyStateView(
           icon: Icons.storefront_outlined,
-          iconColor: AppColors.textMuted,
-          iconBg: AppColors.surface2,
+          iconColor: c.textMuted,
+          iconBg: c.surface2,
           title: 'No branch found',
           subtitle: 'Please set up a branch in Settings.',
         ),
@@ -97,7 +99,7 @@ class _InventoryBody extends ConsumerWidget {
         child: _EmptyStateView(
           icon: Icons.wifi_off_rounded,
           iconColor: AppColors.danger,
-          iconBg: AppColors.dangerBg,
+          iconBg: context.appColors.dangerBg,
           title: 'Could not load inventory',
           subtitle: state.errorMessage!,
           action: FilledButton.icon(
@@ -106,8 +108,8 @@ class _InventoryBody extends ConsumerWidget {
             label: const Text('Retry'),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
-              foregroundColor: AppColors.cardWhite,
-              textStyle: AppTextStyles.buttonLabel,
+              foregroundColor: Colors.white,
+              textStyle: AppTextStyles.buttonLabel, // white text, always ok
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(Spacing.radiusMd),
               ),
@@ -118,11 +120,11 @@ class _InventoryBody extends ConsumerWidget {
     }
 
     if (state.trackedItemCount == 0 && state.items.isEmpty && !state.isLoading) {
-      return const Center(
+      return Center(
         child: _EmptyStateView(
           icon: Icons.inventory_2_outlined,
           iconColor: AppColors.primary,
-          iconBg: AppColors.primarySurface,
+          iconBg: context.appColors.brandMuted,
           title: 'No inventory tracked',
           subtitle: 'Items will appear here once added via the admin panel.',
         ),
@@ -163,9 +165,9 @@ class _InventoryBody extends ConsumerWidget {
                 const SizedBox(height: Spacing.lg),
               ],
               if (state.items.isNotEmpty) ...[
-                const Text(
+                Text(
                   'NEEDS ATTENTION',
-                  style: AppTextStyles.eyebrow,
+                  style: context.tsEyebrow,
                 ),
                 const SizedBox(height: Spacing.sm),
               ],
@@ -205,8 +207,8 @@ class _OverviewHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Expanded(
-          child: Text('Stock Overview', style: AppTextStyles.title),
+        Expanded(
+          child: Text('Stock Overview', style: context.tsTitle),
         ),
         Container(
           padding: const EdgeInsets.symmetric(
@@ -214,10 +216,10 @@ class _OverviewHeader extends StatelessWidget {
             vertical: Spacing.xs,
           ),
           decoration: BoxDecoration(
-            color: AppColors.surface2,
+            color: context.appColors.surface2,
             borderRadius: BorderRadius.circular(Spacing.radiusPill),
           ),
-          child: const Text('Last updated just now', style: AppTextStyles.meta),
+          child: Text('Last updated just now', style: context.tsMeta),
         ),
       ],
     );
@@ -262,13 +264,13 @@ class _EmptyStateView extends StatelessWidget {
           const SizedBox(height: Spacing.md),
           Text(
             title,
-            style: AppTextStyles.sectionHead,
+            style: context.tsSectionHead,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Spacing.xs),
           Text(
             subtitle,
-            style: AppTextStyles.body.copyWith(color: AppColors.textMuted),
+            style: context.tsBody.copyWith(color: context.appColors.textMuted),
             textAlign: TextAlign.center,
           ),
           if (action != null) ...[
@@ -288,10 +290,11 @@ class _AllHealthyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.all(Spacing.xl),
       decoration: BoxDecoration(
-        color: AppColors.successBg,
+        color: c.successBg,
         borderRadius: BorderRadius.circular(Spacing.radiusXl),
         border: Border.all(color: AppColors.success.withAlpha(60)),
       ),
@@ -307,23 +310,23 @@ class _AllHealthyState extends StatelessWidget {
             child: const Icon(
               Icons.check_rounded,
               size: 32,
-              color: AppColors.cardWhite,
+              color: Colors.white,
             ),
           ),
           const SizedBox(height: Spacing.md),
-          const Text(
+          Text(
             'All items healthy',
-            style: AppTextStyles.sectionHead,
+            style: context.tsSectionHead,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Spacing.xs),
           Text(
             'No items need attention right now.',
-            style: AppTextStyles.body.copyWith(color: AppColors.textMuted),
+            style: context.tsBody.copyWith(color: c.textMuted),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: Spacing.lg),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: c.border),
           const SizedBox(height: Spacing.lg),
           const Row(
             children: [
@@ -361,16 +364,16 @@ class _HealthyChip extends StatelessWidget {
         vertical: Spacing.sm,
       ),
       decoration: BoxDecoration(
-        color: AppColors.surface1,
+        color: context.appColors.subtle,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.appColors.border),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 14, color: AppColors.textSecondary),
+          Icon(icon, size: 14, color: context.appColors.textSecondary),
           const SizedBox(width: Spacing.xs),
-          Text(label, style: AppTextStyles.caption),
+          Text(label, style: context.tsCaption),
         ],
       ),
     );
@@ -384,18 +387,18 @@ class _QuickTipsSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('INVENTORY TIPS', style: AppTextStyles.eyebrow),
-        SizedBox(height: Spacing.sm),
-        _TipCard(
+        Text('INVENTORY TIPS', style: context.tsEyebrow),
+        const SizedBox(height: Spacing.sm),
+        const _TipCard(
           icon: Icons.trending_up_rounded,
           title: 'Track stock levels',
           body: 'Items added via admin panel appear here automatically.',
         ),
-        SizedBox(height: Spacing.sm),
-        _TipCard(
+        const SizedBox(height: Spacing.sm),
+        const _TipCard(
           icon: Icons.notifications_outlined,
           title: 'Low stock alerts',
           body: 'You\'ll see warnings here when items run below threshold.',
@@ -420,9 +423,9 @@ class _TipCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.appColors.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,7 +434,7 @@ class _TipCard extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: AppColors.primarySurface,
+              color: context.appColors.brandMuted,
               borderRadius: BorderRadius.circular(Spacing.radiusMd),
             ),
             child: Icon(icon, size: 18, color: AppColors.primary),
@@ -441,11 +444,11 @@ class _TipCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTextStyles.cardTitle),
+                Text(title, style: context.tsCardTitle),
                 const SizedBox(height: 2),
                 Text(
                   body,
-                  style: AppTextStyles.meta,
+                  style: context.tsMeta,
                 ),
               ],
             ),
@@ -471,9 +474,9 @@ class _LowStockBanner extends StatelessWidget {
         vertical: Spacing.md,
       ),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: context.appColors.border),
       ),
       child: Row(
         children: [
@@ -481,7 +484,7 @@ class _LowStockBanner extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: outCount > 0 ? AppColors.dangerBg : AppColors.warningBg,
+              color: outCount > 0 ? context.appColors.dangerBg : context.appColors.warningBg,
               borderRadius: BorderRadius.circular(Spacing.radiusMd),
             ),
             child: Icon(
@@ -499,13 +502,13 @@ class _LowStockBanner extends StatelessWidget {
               children: [
                 Text(
                   outCount > 0 ? 'Stock alert' : 'Running low',
-                  style: AppTextStyles.cardTitle,
+                  style: context.tsCardTitle,
                 ),
                 Text(
                   outCount > 0
                       ? 'Some items need immediate restocking'
                       : 'Some items are below threshold',
-                  style: AppTextStyles.meta,
+                  style: context.tsMeta,
                 ),
               ],
             ),
@@ -516,7 +519,7 @@ class _LowStockBanner extends StatelessWidget {
               count: outCount,
               label: 'out',
               color: AppColors.danger,
-              bg: AppColors.dangerBg,
+              bg: context.appColors.dangerBg,
             ),
             const SizedBox(width: Spacing.xs),
           ],
@@ -525,7 +528,7 @@ class _LowStockBanner extends StatelessWidget {
               count: lowCount,
               label: 'low',
               color: AppColors.warning,
-              bg: AppColors.warningBg,
+              bg: context.appColors.warningBg,
             ),
         ],
       ),
@@ -558,7 +561,7 @@ class _AlertPill extends StatelessWidget {
       ),
       child: Text(
         '$count $label',
-        style: AppTextStyles.eyebrow.copyWith(color: color, fontSize: 10),
+        style: context.tsEyebrow.copyWith(color: color, fontSize: 10),
       ),
     );
   }
@@ -580,7 +583,7 @@ class _SummaryRow extends StatelessWidget {
             subLabel: 'tracked items',
             value: '${state.trackedItemCount}',
             color: AppColors.primary,
-            bg: AppColors.primarySurface,
+            bg: context.appColors.brandMuted,
             icon: Icons.inventory_2_outlined,
           ),
         ),
@@ -591,7 +594,7 @@ class _SummaryRow extends StatelessWidget {
             subLabel: 'need restock',
             value: '${state.lowStockItemCount}',
             color: AppColors.warning,
-            bg: AppColors.warningBg,
+            bg: context.appColors.warningBg,
             icon: Icons.trending_down_rounded,
           ),
         ),
@@ -602,7 +605,7 @@ class _SummaryRow extends StatelessWidget {
             subLabel: 'unavailable',
             value: '${state.outOfStockItemCount}',
             color: AppColors.danger,
-            bg: AppColors.dangerBg,
+            bg: context.appColors.dangerBg,
             icon: Icons.block_rounded,
           ),
         ),
@@ -629,11 +632,12 @@ class _SummaryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
@@ -651,10 +655,7 @@ class _SummaryTile extends StatelessWidget {
                       Expanded(
                         child: Text(
                           value,
-                          style: AppTextStyles.heading.copyWith(
-                            fontSize: 24,
-                            color: AppColors.textPrimary,
-                          ),
+                          style: context.tsHeading.copyWith(fontSize: 24),
                         ),
                       ),
                       Container(
@@ -669,11 +670,11 @@ class _SummaryTile extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 2),
-                  Text(label, style: AppTextStyles.meta),
+                  Text(label, style: context.tsMeta),
                   const SizedBox(height: 1),
                   Text(
                     subLabel,
-                    style: AppTextStyles.meta.copyWith(color: color),
+                    style: context.tsMeta.copyWith(color: color),
                   ),
                 ],
               ),
@@ -699,6 +700,7 @@ class _InventoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     final Color borderColor;
     final Color stockColor;
     final Color stockBg;
@@ -706,15 +708,15 @@ class _InventoryCard extends StatelessWidget {
     if (item.isOutOfStock) {
       borderColor = AppColors.danger;
       stockColor = AppColors.danger;
-      stockBg = AppColors.dangerBg;
+      stockBg = c.dangerBg;
     } else if (item.isLowStock) {
       borderColor = AppColors.warning;
       stockColor = AppColors.warning;
-      stockBg = AppColors.warningBg;
+      stockBg = c.warningBg;
     } else {
       borderColor = AppColors.success;
       stockColor = AppColors.success;
-      stockBg = AppColors.successBg;
+      stockBg = c.successBg;
     }
 
     final progressValue = item.lowStockThreshold > 0
@@ -730,14 +732,13 @@ class _InventoryCard extends StatelessWidget {
     } else if (attentionLabel == 'LOW') {
       attentionColor = AppColors.warning;
     } else {
-      attentionColor = AppColors.textMuted;
+      attentionColor = c.textMuted;
     }
-
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
@@ -759,10 +760,10 @@ class _InventoryCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(item.name, style: AppTextStyles.cardTitle),
+                            Text(item.name, style: context.tsCardTitle),
                             if (item.categoryName.isNotEmpty) ...[
                               const SizedBox(height: 2),
-                              Text(item.categoryName, style: AppTextStyles.meta),
+                              Text(item.categoryName, style: context.tsMeta),
                             ],
                             const SizedBox(height: Spacing.sm),
                             ClipRRect(
@@ -772,7 +773,7 @@ class _InventoryCard extends StatelessWidget {
                               child: LinearProgressIndicator(
                                 value: progressValue,
                                 minHeight: 4,
-                                backgroundColor: AppColors.surface2,
+                                backgroundColor: c.surface2,
                                 valueColor:
                                     AlwaysStoppedAnimation<Color>(stockColor),
                               ),
@@ -780,7 +781,7 @@ class _InventoryCard extends StatelessWidget {
                             const SizedBox(height: 4),
                             Text(
                               '${item.currentStock} / ${item.lowStockThreshold} ${item.unit}',
-                              style: AppTextStyles.meta,
+                              style: context.tsMeta,
                             ),
                           ],
                         ),
@@ -803,7 +804,7 @@ class _InventoryCard extends StatelessWidget {
                             ),
                             child: Text(
                               '${item.currentStock} ${item.unit}',
-                              style: AppTextStyles.eyebrow.copyWith(
+                              style: context.tsEyebrow.copyWith(
                                 color: stockColor,
                                 fontSize: 11,
                               ),
@@ -813,7 +814,7 @@ class _InventoryCard extends StatelessWidget {
                             const SizedBox(height: Spacing.xs),
                             Text(
                               attentionLabel,
-                              style: AppTextStyles.eyebrow.copyWith(
+                              style: context.tsEyebrow.copyWith(
                                 color: attentionColor,
                                 fontSize: 9,
                               ),
@@ -825,10 +826,10 @@ class _InventoryCard extends StatelessWidget {
                               _IconTapTarget(
                                 onTap: () => _showEditSheet(context),
                                 tooltip: 'Set exact quantity',
-                                child: const Icon(
+                                child: Icon(
                                   Icons.edit_rounded,
                                   size: 15,
-                                  color: AppColors.textSecondary,
+                                  color: c.textSecondary,
                                 ),
                               ),
                               const SizedBox(width: Spacing.xs),
@@ -883,7 +884,7 @@ class _IconTapTarget extends StatelessWidget {
     return Tooltip(
       message: tooltip ?? '',
       child: Material(
-        color: AppColors.surface1,
+        color: context.appColors.subtle,
         borderRadius: BorderRadius.circular(Spacing.radiusSm),
         child: InkWell(
           onTap: onTap,
@@ -907,8 +908,9 @@ class _AdjustButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onTap != null;
+    final c = context.appColors;
     return Material(
-      color: enabled ? AppColors.primarySurface : AppColors.surface1,
+      color: enabled ? c.brandMuted : c.subtle,
       borderRadius: BorderRadius.circular(Spacing.radiusSm),
       child: InkWell(
         onTap: onTap,
@@ -920,7 +922,7 @@ class _AdjustButton extends StatelessWidget {
             child: Icon(
               icon,
               size: 16,
-              color: enabled ? AppColors.primary : AppColors.textMuted,
+              color: enabled ? AppColors.primary : c.textMuted,
             ),
           ),
         ),
@@ -1003,9 +1005,9 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     return Container(
       margin: const EdgeInsets.only(top: 80),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      decoration: BoxDecoration(
+        color: context.appColors.card,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: SingleChildScrollView(
         child: Column(
@@ -1018,7 +1020,7 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: AppColors.border,
+                  color: context.appColors.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -1036,7 +1038,7 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: AppColors.primarySurface,
+                      color: context.appColors.brandMuted,
                       borderRadius: BorderRadius.circular(Spacing.radiusMd),
                     ),
                     child: const Icon(
@@ -1050,10 +1052,10 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Set Stock', style: AppTextStyles.sectionHead),
+                        Text('Set Stock', style: context.tsSectionHead),
                         Text(
                           widget.item.name,
-                          style: AppTextStyles.meta,
+                          style: context.tsMeta,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -1063,14 +1065,14 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
                     onPressed: () => Navigator.of(context).pop(),
-                    color: AppColors.textMuted,
+                    color: context.appColors.textMuted,
                     iconSize: 20,
                     tooltip: 'Close',
                   ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: AppColors.border),
+            Divider(height: 1, color: context.appColors.border),
             Padding(
               padding: EdgeInsets.fromLTRB(
                 Spacing.screenH,
@@ -1083,7 +1085,7 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
                 children: [
                   Text(
                     'QUANTITY (${widget.item.unit.toUpperCase()})',
-                    style: AppTextStyles.eyebrow,
+                    style: context.tsEyebrow,
                   ),
                   const SizedBox(height: Spacing.sm),
                   Row(
@@ -1100,28 +1102,28 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
                           keyboardType: TextInputType.number,
                           autofocus: true,
                           textAlign: TextAlign.center,
-                          style: AppTextStyles.sectionHead.copyWith(fontSize: 20),
+                          style: context.tsSectionHead.copyWith(fontSize: 20),
                           onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
                             hintText: '0',
-                            hintStyle: AppTextStyles.meta,
+                            hintStyle: context.tsMeta,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: Spacing.md,
                               vertical: Spacing.md,
                             ),
                             filled: true,
-                            fillColor: AppColors.surface1,
+                            fillColor: context.appColors.subtle,
                             border: OutlineInputBorder(
                               borderRadius:
                                   BorderRadius.circular(Spacing.radiusMd),
                               borderSide:
-                                  const BorderSide(color: AppColors.border),
+                                  BorderSide(color: context.appColors.border),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius:
                                   BorderRadius.circular(Spacing.radiusMd),
                               borderSide:
-                                  const BorderSide(color: AppColors.border),
+                                  BorderSide(color: context.appColors.border),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius:
@@ -1143,9 +1145,9 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
                     ],
                   ),
                   const SizedBox(height: Spacing.lg),
-                  const Divider(height: 1, color: AppColors.border),
+                  Divider(height: 1, color: context.appColors.border),
                   const SizedBox(height: Spacing.lg),
-                  const Text('REASON', style: AppTextStyles.eyebrow),
+                  Text('REASON', style: context.tsEyebrow),
                   const SizedBox(height: Spacing.sm),
                   Wrap(
                     spacing: Spacing.xs,
@@ -1164,13 +1166,13 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
                           decoration: BoxDecoration(
                             color: selected
                                 ? AppColors.primary
-                                : AppColors.surface1,
+                                : context.appColors.subtle,
                             borderRadius:
                                 BorderRadius.circular(Spacing.radiusPill),
                             border: Border.all(
                               color: selected
                                   ? AppColors.primary
-                                  : AppColors.border,
+                                  : context.appColors.border,
                             ),
                           ),
                           child: Row(
@@ -1180,17 +1182,17 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
                                 icon,
                                 size: 12,
                                 color: selected
-                                    ? AppColors.cardWhite
-                                    : AppColors.textSecondary,
+                                    ? Colors.white
+                                    : context.appColors.textSecondary,
                               ),
                               const SizedBox(width: Spacing.xs),
                               Text(
                                 label,
-                                style: AppTextStyles.caption.copyWith(
+                                style: context.tsCaption.copyWith(
                                   fontWeight: FontWeight.w600,
                                   color: selected
-                                      ? AppColors.cardWhite
-                                      : AppColors.textSecondary,
+                                      ? Colors.white
+                                      : context.appColors.textSecondary,
                                 ),
                               ),
                             ],
@@ -1220,7 +1222,7 @@ class _StockEditSheetState extends ConsumerState<_StockEditSheet> {
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppColors.cardWhite,
+                                color: Colors.white,
                               ),
                             )
                           : const Text(
@@ -1251,8 +1253,9 @@ class _SheetStepButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Material(
-      color: enabled ? AppColors.primarySurface : AppColors.surface1,
+      color: enabled ? c.brandMuted : c.subtle,
       borderRadius: BorderRadius.circular(Spacing.radiusMd),
       child: InkWell(
         onTap: enabled ? onTap : null,
@@ -1264,7 +1267,7 @@ class _SheetStepButton extends StatelessWidget {
             child: Icon(
               icon,
               size: 20,
-              color: enabled ? AppColors.primary : AppColors.textMuted,
+              color: enabled ? AppColors.primary : c.textMuted,
             ),
           ),
         ),

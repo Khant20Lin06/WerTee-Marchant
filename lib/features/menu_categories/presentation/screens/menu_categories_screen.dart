@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -25,7 +26,7 @@ class MenuCategoriesScreen extends ConsumerWidget {
             child: CircularProgressIndicator(color: AppColors.primary)),
       ),
       error: (e, _) => Scaffold(
-        body: Center(child: Text(e.toString(), style: AppTextStyles.body)),
+        body: Center(child: Text(e.toString())),
       ),
       data: (branchId) => branchId.isEmpty
           ? const _NoBranch()
@@ -38,15 +39,15 @@ class _NoBranch extends StatelessWidget {
   const _NoBranch();
 
   @override
-  Widget build(BuildContext context) => const ResponsiveScaffold(
+  Widget build(BuildContext context) => ResponsiveScaffold(
         title: 'Menu Categories',
-        sidebar: MerchantSidebar(),
+        sidebar: const MerchantSidebar(),
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(Icons.category_outlined,
-                size: 56, color: AppColors.textMuted),
+                size: 56, color: context.appColors.textMuted),
             SizedBox(height: Spacing.base),
-            Text('No branch configured', style: AppTextStyles.sectionHead),
+            Text('No branch configured', style: context.tsSectionHead),
           ]),
         ),
       );
@@ -88,10 +89,10 @@ class _CategoriesBody extends ConsumerWidget {
     if (state.errorMessage != null && state.categories.isEmpty) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.wifi_off_rounded,
-              size: 48, color: AppColors.textMuted),
+          Icon(Icons.wifi_off_rounded,
+              size: 48, color: context.appColors.textMuted),
           const SizedBox(height: Spacing.md),
-          Text(state.errorMessage!, style: AppTextStyles.body),
+          Text(state.errorMessage!, style: context.tsBody),
           const SizedBox(height: Spacing.md),
           OutlinedButton(
               onPressed: notifier.load, child: const Text('Retry')),
@@ -101,13 +102,13 @@ class _CategoriesBody extends ConsumerWidget {
     if (state.categories.isEmpty) {
       return Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.category_outlined,
-              size: 56, color: AppColors.textMuted),
+          Icon(Icons.category_outlined,
+              size: 56, color: context.appColors.textMuted),
           const SizedBox(height: Spacing.base),
-          const Text('No categories', style: AppTextStyles.sectionHead),
+          Text('No categories', style: context.tsSectionHead),
           const SizedBox(height: Spacing.xs),
           Text('Tap + to add your first category.',
-              style: AppTextStyles.body.copyWith(color: AppColors.textMuted)),
+              style: context.tsBody.copyWith(color: context.appColors.textMuted)),
           const SizedBox(height: Spacing.base),
           FilledButton.icon(
             onPressed: () => _showForm(context, branchId, null),
@@ -212,15 +213,14 @@ class _CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.symmetric(
           horizontal: Spacing.md, vertical: Spacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(
-          color: category.isActive ? AppColors.border : AppColors.border,
-        ),
+        border: Border.all(color: c.border),
       ),
       child: Row(children: [
         // Sort order badge
@@ -228,13 +228,13 @@ class _CategoryCard extends StatelessWidget {
           width: 32,
           height: 32,
           decoration: BoxDecoration(
-            color: AppColors.primarySurface,
+            color: c.brandMuted,
             borderRadius: BorderRadius.circular(Spacing.radiusSm),
           ),
           child: Center(
             child: Text(
               '${category.sortOrder}',
-              style: AppTextStyles.cardTitle
+              style: context.tsCardTitle
                   .copyWith(color: AppColors.primary, fontSize: 12),
             ),
           ),
@@ -245,12 +245,12 @@ class _CategoryCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(category.name, style: AppTextStyles.cardTitle),
+              Text(category.name, style: context.tsCardTitle),
               if (category.description != null &&
                   category.description!.isNotEmpty)
                 Text(
                   category.description!,
-                  style: AppTextStyles.meta,
+                  style: context.tsMeta,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -264,11 +264,11 @@ class _CategoryCard extends StatelessWidget {
             width: 30,
             height: 30,
             decoration: BoxDecoration(
-              color: AppColors.surface1,
+              color: c.subtle,
               borderRadius: BorderRadius.circular(Spacing.radiusSm),
             ),
-            child: const Icon(Icons.edit_rounded,
-                size: 14, color: AppColors.textSecondary),
+            child: Icon(Icons.edit_rounded,
+                size: 14, color: c.textSecondary),
           ),
         ),
         const SizedBox(width: Spacing.xs),
@@ -279,7 +279,7 @@ class _CategoryCard extends StatelessWidget {
             width: 30,
             height: 30,
             decoration: BoxDecoration(
-              color: AppColors.dangerBg,
+              color: c.dangerBg,
               borderRadius: BorderRadius.circular(Spacing.radiusSm),
             ),
             child: const Icon(Icons.delete_outline_rounded,
@@ -383,11 +383,12 @@ class _CategoryFormSheetState
     final isEdit = widget.existing != null;
     final bottom = MediaQuery.of(context).viewInsets.bottom;
 
+    final c = context.appColors;
     return Container(
       margin: const EdgeInsets.only(top: 80),
-      decoration: const BoxDecoration(
-        color: AppColors.cardWhite,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
         children: [
@@ -398,7 +399,7 @@ class _CategoryFormSheetState
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: c.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -410,18 +411,18 @@ class _CategoryFormSheetState
             child: Row(children: [
               Text(
                 isEdit ? 'Edit Category' : 'New Category',
-                style: AppTextStyles.sectionHead,
+                style: context.tsSectionHead,
               ),
               const Spacer(),
               IconButton(
                 icon: const Icon(Icons.close),
                 onPressed: () => Navigator.of(context).pop(),
-                color: AppColors.textMuted,
+                color: c.textMuted,
                 iconSize: 20,
               ),
             ]),
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: c.border),
           // Form body
           Expanded(
             child: SingleChildScrollView(
@@ -470,13 +471,13 @@ class _CategoryFormSheetState
 
                     // Active toggle
                     Row(children: [
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Active', style: AppTextStyles.cardTitle),
+                            Text('Active', style: context.tsCardTitle),
                             Text('Show in menu catalog',
-                                style: AppTextStyles.meta),
+                                style: context.tsMeta),
                           ],
                         ),
                       ),

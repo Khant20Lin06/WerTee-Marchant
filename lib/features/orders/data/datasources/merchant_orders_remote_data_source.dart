@@ -35,6 +35,9 @@ class MerchantOrdersRemoteDataSource {
   Future<void> markReady(String orderId) =>
       _api.post<void>('/merchant/orders/$orderId/ready');
 
+  Future<void> confirmPickup(String orderId) =>
+      _api.post<void>('/merchant/orders/$orderId/confirm-pickup');
+
   Future<MerchantOrderDetail> getOrderDetail(String orderId) async {
     final res = await _api.get<Map<String, dynamic>>(
       '/merchant/orders/$orderId',
@@ -55,10 +58,12 @@ class MerchantOrdersRemoteDataSource {
       orderCode:   json['orderCode'] as String? ?? '',
       status:      json['status']    as String? ?? '',
       totalAmount: double.tryParse(json['totalAmount']?.toString() ?? '0') ?? 0,
-      createdAt:   DateTime.tryParse(json['createdAt'] as String? ?? '') ??
-          DateTime.now(),
-      branchName:  ((json['branch'] as Map<String, dynamic>?)?['branchName']) as String? ?? '',
-      specialNote: json['specialNote'] as String?,
+      createdAt:   DateTime.tryParse(
+                       (json['placedAt'] ?? json['createdAt']) as String? ?? '',
+                   ) ?? DateTime.now(),
+      branchName:   ((json['branch'] as Map<String, dynamic>?)?['branchName']) as String? ?? '',
+      deliveryType: json['deliveryType'] as String?,
+      specialNote:  json['specialNote'] as String?,
       customer: MerchantOrderCustomer(
         fullName:    customer['fullName'] as String? ?? 'Customer',
         phone:       customer['phone']   as String? ?? '',

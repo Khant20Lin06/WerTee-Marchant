@@ -5,8 +5,11 @@ class StaffRemoteDataSource {
   const StaffRemoteDataSource(this._api);
   final ApiClient _api;
 
-  Future<List<StaffMember>> listStaff() async {
-    final res = await _api.get<Map<String, dynamic>>('/merchant/staff');
+  Future<List<StaffMember>> listStaff({int page = 1, int limit = 20}) async {
+    final res = await _api.get<Map<String, dynamic>>(
+      '/merchant/staff',
+      queryParameters: {'page': page, 'limit': limit},
+    );
     final raw = (res.data?['data'] as List<dynamic>?) ?? [];
     return raw.map((e) => _parse(e as Map<String, dynamic>)).toList();
   }

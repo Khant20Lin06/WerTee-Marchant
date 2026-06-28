@@ -14,8 +14,9 @@ class RouteNames {
   static const settings       = '/settings';
   static const storeProfile   = '/store-profile';
   static const menuCategories = '/menu-categories';
-  static const itemOptions    = '/item-options';
-  static const availability   = '/availability';
+  static const itemOptions            = '/item-options';
+  static const variantCombinations    = '/variant-combinations';
+  static const availability           = '/availability';
   static const branches       = '/branches';
   static const staff          = '/staff';
 }

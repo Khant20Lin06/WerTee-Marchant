@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../shared/services/image_upload_service.dart';
@@ -169,9 +170,9 @@ class _MenuItemFormSheetState extends ConsumerState<_MenuItemFormSheet> {
           bottom: MediaQuery.of(context).viewInsets.bottom),
       child: Container(
       margin: const EdgeInsets.only(top: 60),
-      decoration: const BoxDecoration(
-        color: AppColors.appBackground,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      decoration: BoxDecoration(
+        color: context.appColors.bg,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
         children: [
@@ -182,7 +183,7 @@ class _MenuItemFormSheetState extends ConsumerState<_MenuItemFormSheet> {
               width: 36,
               height: 4,
               decoration: BoxDecoration(
-                color: AppColors.border,
+                color: context.appColors.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -195,19 +196,19 @@ class _MenuItemFormSheetState extends ConsumerState<_MenuItemFormSheet> {
               children: [
                 Text(
                   isEdit ? 'Edit Item' : 'Add Menu Item',
-                  style: AppTextStyles.sectionHead,
+                  style: context.tsSectionHead,
                 ),
                 const Spacer(),
                 IconButton(
                   icon: const Icon(Icons.close),
                   onPressed: () => Navigator.of(context).pop(false),
-                  color: AppColors.textMuted,
+                  color: context.appColors.textMuted,
                   iconSize: 20,
                 ),
               ],
             ),
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: context.appColors.border),
           // Form
           Expanded(
             child: SingleChildScrollView(
@@ -310,7 +311,7 @@ class _MenuItemFormSheetState extends ConsumerState<_MenuItemFormSheet> {
                     _gap(),
 
                     // Divider
-                    const Divider(color: AppColors.border),
+                    Divider(color: context.appColors.border),
                     const SizedBox(height: Spacing.sm),
 
                     // Availability toggle
@@ -460,7 +461,7 @@ class _ImagePicker extends StatelessWidget {
                         width: double.infinity,
                         height: 160,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _placeholder(),
+                        errorBuilder: (ctx, __, ___) => _placeholder(ctx),
                       )
                     : Image.network(
                         hasExistingUrl
@@ -469,7 +470,7 @@ class _ImagePicker extends StatelessWidget {
                         width: double.infinity,
                         height: 160,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _placeholder(),
+                        errorBuilder: (ctx, __, ___) => _placeholder(ctx),
                       ),
                 if (uploading)
                   const Positioned.fill(
@@ -514,7 +515,7 @@ class _ImagePicker extends StatelessWidget {
                     Text(showPreview ? 'Change photo' : 'Choose from gallery'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primaryBorder),
+                  side: BorderSide(color: context.appColors.brandBorder),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(Spacing.radiusMd),
                   ),
@@ -537,13 +538,15 @@ class _ImagePicker extends StatelessWidget {
     );
   }
 
-  Widget _placeholder() => Container(
-        width: double.infinity,
-        height: 160,
-        color: AppColors.surface1,
-        child: const Icon(Icons.broken_image_outlined,
-            color: AppColors.textMuted, size: 40),
-      );
+  Widget _placeholder(BuildContext ctx) {
+    final c = ctx.appColors;
+    return Container(
+      width: double.infinity,
+      height: 160,
+      color: c.subtle,
+      child: Icon(Icons.broken_image_outlined, color: c.textMuted, size: 40),
+    );
+  }
 }
 
 
@@ -560,19 +563,20 @@ class _CategoryDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String?>(
           value: selectedId,
           isExpanded: true,
-          hint: const Text('No category', style: AppTextStyles.meta),
-          style: AppTextStyles.body,
+          hint: Text('No category', style: context.tsMeta),
+          style: context.tsBody,
           items: [
             const DropdownMenuItem<String?>(
               value: null,
@@ -613,8 +617,8 @@ class _SwitchRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: AppTextStyles.cardTitle),
-              Text(subtitle, style: AppTextStyles.meta),
+              Text(label, style: context.tsCardTitle),
+              Text(subtitle, style: context.tsMeta),
             ],
           ),
         ),

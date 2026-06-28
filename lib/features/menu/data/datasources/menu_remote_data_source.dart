@@ -60,7 +60,7 @@ class MenuRemoteDataSource {
   // ── Parsers ───────────────────────────────────────────────────────────────
 
   MenuCategory _parseCategory(Map<String, dynamic> j) => MenuCategory(
-        categoryId: j['categoryId'] as String? ?? '',
+        categoryId: j['id'] as String? ?? j['categoryId'] as String? ?? '',
         name: j['name'] as String? ?? '',
         sortOrder: (j['sortOrder'] as num?)?.toInt() ?? 0,
         isActive: j['isActive'] as bool? ?? true,

@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -235,7 +236,7 @@ class _DashboardTopBar extends StatelessWidget implements PreferredSizeWidget {
         left: Spacing.screenH,
         right: Spacing.screenH,
       ),
-      color: AppColors.appBackground,
+      color: context.appColors.bg,
       child: Row(children: [
         GestureDetector(
           onTap: onMenuTap,
@@ -247,13 +248,13 @@ class _DashboardTopBar extends StatelessWidget implements PreferredSizeWidget {
               borderRadius: BorderRadius.circular(Spacing.radiusSm),
             ),
             child: const Icon(Icons.storefront_rounded,
-                color: AppColors.cardWhite, size: 18),
+                color: Colors.white, size: 18),
           ),
         ),
         const SizedBox(width: Spacing.sm),
         Expanded(
           child: Text(storeName,
-              style: AppTextStyles.cardTitle,
+              style: context.tsCardTitle,
               overflow: TextOverflow.ellipsis),
         ),
         _TopBarBtn(
@@ -280,17 +281,18 @@ class _TopBarBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 34,
         height: 34,
         decoration: BoxDecoration(
-          color: AppColors.surface1,
+          color: c.subtle,
           borderRadius: BorderRadius.circular(Spacing.radiusSm),
         ),
         child: Stack(children: [
-          Center(child: Icon(icon, size: 18, color: AppColors.textSecondary)),
+          Center(child: Icon(icon, size: 18, color: c.textSecondary)),
           if (badgeCount > 0)
             Positioned(
               top: 6,
@@ -425,7 +427,7 @@ class _PillChip extends StatelessWidget {
           const SizedBox(width: 3),
           Text(label,
               style: AppTextStyles.eyebrow.copyWith(
-                  color: AppColors.cardWhite, letterSpacing: 0.3, fontSize: 9)),
+                  color: Colors.white, letterSpacing: 0.3, fontSize: 9)),
         ]),
       );
 }
@@ -563,12 +565,13 @@ class _StatTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -585,14 +588,14 @@ class _StatTile extends StatelessWidget {
             ),
             const SizedBox(width: Spacing.xs),
             Text(label,
-                style: AppTextStyles.eyebrow.copyWith(fontSize: 9)),
+                style: context.tsEyebrow.copyWith(fontSize: 9)),
           ]),
           Text(value,
-              style: AppTextStyles.sectionHead
+              style: context.tsSectionHead
                   .copyWith(fontSize: 18, color: color)),
           Text(sub,
-              style: AppTextStyles.meta
-                  .copyWith(fontSize: 9, color: AppColors.textMuted),
+              style: context.tsMeta
+                  .copyWith(fontSize: 9, color: c.textMuted),
               overflow: TextOverflow.ellipsis),
         ],
       ),
@@ -614,12 +617,12 @@ class _SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        Text(title, style: AppTextStyles.sectionHead),
+        Text(title, style: context.tsSectionHead),
         if (subtitle != null) ...[
           const SizedBox(width: Spacing.xs),
           Text(subtitle!,
-              style: AppTextStyles.meta
-                  .copyWith(color: AppColors.textMuted)),
+              style: context.tsMeta
+                  .copyWith(color: context.appColors.textMuted)),
         ],
         const Spacer(),
         if (onSeeAll != null)
@@ -657,13 +660,14 @@ class _WeekBarChartState extends State<_WeekBarChart> {
     final hasData = max > 0;
     final todayIdx = widget.buckets.length - 1;
 
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.fromLTRB(
           Spacing.md, Spacing.md, Spacing.md, 0),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(children: [
         // Tooltip row
@@ -710,7 +714,7 @@ class _WeekBarChartState extends State<_WeekBarChart> {
           SizedBox(
             height: 80,
             child: CustomPaint(
-              painter: const _GridLines(),
+              painter: _GridLines(borderColor: c.border),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: List.generate(widget.buckets.length, (i) {
@@ -765,7 +769,7 @@ class _WeekBarChartState extends State<_WeekBarChart> {
                         : FontWeight.normal,
                     color: i == widget.labels.length - 1
                         ? AppColors.primary
-                        : AppColors.textMuted,
+                        : c.textMuted,
                   ),
                 ),
               ),
@@ -779,12 +783,13 @@ class _WeekBarChartState extends State<_WeekBarChart> {
 }
 
 class _GridLines extends CustomPainter {
-  const _GridLines();
+  const _GridLines({required this.borderColor});
+  final Color borderColor;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.border.withAlpha(100)
+      ..color = borderColor.withAlpha(100)
       ..strokeWidth = 0.5;
     for (final r in [0.33, 0.66]) {
       final y = size.height * (1 - r);
@@ -793,7 +798,7 @@ class _GridLines extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GridLines _) => false;
+  bool shouldRepaint(_GridLines old) => old.borderColor != borderColor;
 }
 
 // â”€â”€ Top items card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -805,13 +810,14 @@ class _TopItemsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     final maxCount = items.first.count;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(
         children: List.generate(items.length, (i) {
@@ -831,7 +837,7 @@ class _TopItemsCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: i == 0
                           ? AppColors.primary
-                          : AppColors.surface2,
+                          : c.surface2,
                       borderRadius:
                           BorderRadius.circular(Spacing.radiusSm - 2),
                     ),
@@ -841,27 +847,27 @@ class _TopItemsCard extends StatelessWidget {
                             fontSize: 9,
                             color: i == 0
                                 ? Colors.white
-                                : AppColors.textMuted,
+                                : c.textMuted,
                           )),
                     ),
                   ),
                   const SizedBox(width: Spacing.sm),
                   Expanded(
                     child: Text(item.name,
-                        style: AppTextStyles.cardTitle,
+                        style: context.tsCardTitle,
                         overflow: TextOverflow.ellipsis),
                   ),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text('${item.count}×',
-                          style: AppTextStyles.caption.copyWith(
+                          style: context.tsCaption.copyWith(
                             fontWeight: FontWeight.w700,
                             color: AppColors.primary,
                           )),
                       Text('${fmt.format(item.revenue)} MMK',
-                          style: AppTextStyles.meta
-                              .copyWith(color: AppColors.textMuted)),
+                          style: context.tsMeta
+                              .copyWith(color: c.textMuted)),
                     ],
                   ),
                 ]),
@@ -871,7 +877,7 @@ class _TopItemsCard extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: ratio,
                     minHeight: 4,
-                    backgroundColor: AppColors.surface2,
+                    backgroundColor: c.surface2,
                     valueColor: AlwaysStoppedAnimation<Color>(
                       i == 0
                           ? AppColors.primary
@@ -900,7 +906,7 @@ class _LiveOrderCard extends ConsumerWidget {
       case 'MERCHANT_ACCEPTED': return AppColors.primary;
       case 'PREPARING':         return AppColors.pickup;
       case 'READY':             return AppColors.success;
-      default:                  return AppColors.textMuted;
+      default:                  return AppColors.textSecondary;
     }
   }
 
@@ -912,12 +918,13 @@ class _LiveOrderCard extends ConsumerWidget {
         : order.items.map((i) => '${i.name} ×${i.quantity}').join(', ');
     final fmt = NumberFormat('#,###', 'en');
 
+    final c = context.appColors;
     return Container(
       padding: const EdgeInsets.all(Spacing.md),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusMd),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -927,29 +934,29 @@ class _LiveOrderCard extends ConsumerWidget {
           const SizedBox(width: Spacing.sm),
           _StatusPill(status: order.displayStatus, color: color),
           const Spacer(),
-          Text(_timeAgo(order.createdAt), style: AppTextStyles.meta),
+          Text(_timeAgo(order.createdAt), style: context.tsMeta),
         ]),
         const SizedBox(height: Spacing.xs),
-        Text(order.customer.fullName, style: AppTextStyles.cardTitle),
+        Text(order.customer.fullName, style: context.tsCardTitle),
         const SizedBox(height: 2),
         Text(itemsText,
-            style: AppTextStyles.meta,
+            style: context.tsMeta,
             maxLines: 1,
             overflow: TextOverflow.ellipsis),
         const SizedBox(height: Spacing.sm),
-        const Divider(height: 1, color: AppColors.border),
+        Divider(height: 1, color: c.border),
         const SizedBox(height: Spacing.sm),
         Row(children: [
           Text('${fmt.format(order.totalAmount)} MMK',
-              style: AppTextStyles.price),
+              style: context.tsPrice),
           const Spacer(),
-          ..._actions(order, ref),
+          ..._actions(order, ref, context),
         ]),
       ]),
     );
   }
 
-  List<Widget> _actions(MerchantOrder o, WidgetRef ref) {
+  List<Widget> _actions(MerchantOrder o, WidgetRef ref, BuildContext ctx) {
     final n = ref.read(merchantOrdersControllerProvider.notifier);
     switch (o.status.toUpperCase()) {
       case 'PLACED':
@@ -978,6 +985,22 @@ class _LiveOrderCard extends ConsumerWidget {
               label: 'Ready',
               color: AppColors.success,
               onTap: () => n.markReady(o.orderId)),
+        ];
+      case 'READY':
+        if (o.isPickup) {
+          return [
+            _ActionChip(
+                label: 'Picked Up',
+                color: AppColors.success,
+                onTap: () => n.confirmPickup(o.orderId)),
+          ];
+        }
+        return [
+          _ActionChip(
+              label: 'Awaiting Rider',
+              color: ctx.appColors.textMuted,
+              outline: true,
+              onTap: () {}),
         ];
       default:
         return [];
@@ -1036,7 +1059,7 @@ class _ActionChip extends StatelessWidget {
           ),
           child: Text(label,
               style: AppTextStyles.eyebrow.copyWith(
-                color: outline ? color : AppColors.cardWhite,
+                color: outline ? color : Colors.white,
                 fontSize: 10,
               )),
         ),
@@ -1048,19 +1071,22 @@ class _ActionChip extends StatelessWidget {
 class _Skeleton extends StatelessWidget {
   const _Skeleton();
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Column(
         children: List.generate(
           2,
           (_) => Container(
             margin: const EdgeInsets.only(bottom: Spacing.sm),
             height: 100,
             decoration: BoxDecoration(
-              color: AppColors.surface1,
+              color: c.subtle,
               borderRadius: BorderRadius.circular(Spacing.radiusMd),
             ),
           ),
         ),
       );
+  }
 }
 
 class _ErrorView extends StatelessWidget {
@@ -1069,18 +1095,20 @@ class _ErrorView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Text(message,
-            style: AppTextStyles.body, textAlign: TextAlign.center),
+            style: context.tsBody, textAlign: TextAlign.center),
       );
 }
 
 class _EmptyLive extends StatelessWidget {
   const _EmptyLive();
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Container(
         width: double.infinity,
         padding: const EdgeInsets.all(Spacing.xl),
         decoration: BoxDecoration(
-          color: AppColors.successBg,
+          color: c.successBg,
           borderRadius: BorderRadius.circular(Spacing.radiusMd),
           border: Border.all(color: AppColors.success.withAlpha(60)),
         ),
@@ -1088,11 +1116,11 @@ class _EmptyLive extends StatelessWidget {
           const Icon(Icons.check_circle_outline_rounded,
               size: 32, color: AppColors.success),
           const SizedBox(height: Spacing.sm),
-          const Text('All caught up!', style: AppTextStyles.sectionHead),
+          Text('All caught up!', style: context.tsSectionHead),
           Text('No live orders right now.',
-              style:
-                  AppTextStyles.body.copyWith(color: AppColors.textMuted)),
+              style: context.tsBody.copyWith(color: c.textMuted)),
         ]),
       );
+  }
 }
 

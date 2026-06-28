@@ -11,6 +11,7 @@ class Promotion {
     required this.discountValue,
     required this.minimumSubtotalAmount,
     this.maximumDiscountAmount,
+    this.perCustomerLimit,
     this.startsAt,
     this.endsAt,
     required this.isActive,
@@ -27,6 +28,7 @@ class Promotion {
   final double discountValue;
   final double minimumSubtotalAmount;
   final double? maximumDiscountAmount;
+  final int? perCustomerLimit;
   final DateTime? startsAt;
   final DateTime? endsAt;
   final bool isActive;
@@ -61,6 +63,7 @@ class Promotion {
       maximumDiscountAmount: j['maximumDiscountAmount'] != null
           ? double.tryParse(j['maximumDiscountAmount'].toString())
           : null,
+      perCustomerLimit: j['perCustomerLimit'] as int?,
       startsAt: j['startsAt'] != null
           ? DateTime.tryParse(j['startsAt'] as String)
           : null,

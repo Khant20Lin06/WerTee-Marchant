@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../app/router/route_names.dart';
 import '../../app/theme/app_colors.dart';
+import '../../app/theme/app_colors_ext.dart';
 import '../../app/theme/app_text_styles.dart';
 import '../../app/theme/spacing.dart';
 import '../../features/auth/presentation/providers/auth_controller.dart';
@@ -36,12 +37,13 @@ class MerchantSidebar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final location = GoRouterState.of(context).matchedLocation;
+    final c = context.appColors;
 
     return Material(
-      color: AppColors.surface1,
+      color: c.subtle,
       child: Column(
         children: [
-          SafeArea(bottom: false, child: _buildHeader()),
+          SafeArea(bottom: false, child: _buildHeader(context, c)),
           if (!collapsed) _BranchPicker(),
           Expanded(
             child: ListView(
@@ -67,7 +69,7 @@ class MerchantSidebar extends ConsumerWidget {
               }).toList(),
             ),
           ),
-          const Divider(height: 1, color: AppColors.border),
+          Divider(height: 1, color: c.border),
           Padding(
             padding: EdgeInsets.all(collapsed ? Spacing.xs : Spacing.sm),
             child: _NavTile(
@@ -89,13 +91,13 @@ class MerchantSidebar extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(BuildContext context, AppColorSet c) {
     if (collapsed) {
       return Container(
         height: 64,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(
-          border: Border(bottom: BorderSide(color: AppColors.border)),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: c.border)),
         ),
         child: Container(
           width: 32,
@@ -105,15 +107,15 @@ class MerchantSidebar extends ConsumerWidget {
             borderRadius: BorderRadius.circular(Spacing.radiusSm),
           ),
           child: const Icon(Icons.storefront_rounded,
-              color: AppColors.cardWhite, size: 18),
+              color: Colors.white, size: 18),
         ),
       );
     }
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: Spacing.base),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.border)),
       ),
       child: Row(children: [
         Container(
@@ -124,12 +126,12 @@ class MerchantSidebar extends ConsumerWidget {
             borderRadius: BorderRadius.circular(Spacing.radiusSm),
           ),
           child: const Icon(Icons.storefront_rounded,
-              color: AppColors.cardWhite, size: 18),
+              color: Colors.white, size: 18),
         ),
         const SizedBox(width: Spacing.sm),
-        const Expanded(
+        Expanded(
           child: Text('WerTe Merchant',
-              style: AppTextStyles.cardTitle,
+              style: AppTextStyles.cardTitle.copyWith(color: c.textPrimary),
               overflow: TextOverflow.ellipsis),
         ),
       ]),
@@ -169,9 +171,10 @@ class _BranchPicker extends ConsumerWidget {
           : null,
     );
 
+    final c = context.appColors;
     return Container(
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border)),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.border)),
       ),
       child: InkWell(
         onTap: hasMultiple ? () => _showBranchSheet(context, ref, state) : null,
@@ -183,7 +186,7 @@ class _BranchPicker extends ConsumerWidget {
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: AppColors.primarySurface,
+                  color: c.brandMuted,
                   borderRadius: BorderRadius.circular(Spacing.radiusSm),
                 ),
                 child: const Icon(Icons.store_outlined, size: 14, color: AppColors.primary),
@@ -196,9 +199,9 @@ class _BranchPicker extends ConsumerWidget {
                     width: 8,
                     height: 8,
                     decoration: BoxDecoration(
-                      color: isOpen ? AppColors.success : AppColors.textMuted,
+                      color: isOpen ? AppColors.success : c.textMuted,
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.surface1, width: 1.5),
+                      border: Border.all(color: c.subtle, width: 1.5),
                     ),
                   ),
                 ),
@@ -213,7 +216,7 @@ class _BranchPicker extends ConsumerWidget {
                     active?.name ?? 'No branch',
                     style: AppTextStyles.caption.copyWith(
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
+                      color: c.textPrimary,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -223,7 +226,7 @@ class _BranchPicker extends ConsumerWidget {
                           ? active.township
                           : '${active.township} - ${isOpen ? 'Open' : 'Closed'}',
                       style: AppTextStyles.meta.copyWith(
-                        color: isOpen == true ? AppColors.success : AppColors.textMuted,
+                        color: isOpen == true ? AppColors.success : c.textMuted,
                       ),
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -231,7 +234,7 @@ class _BranchPicker extends ConsumerWidget {
               ),
             ),
             if (hasMultiple)
-              const Icon(Icons.unfold_more_rounded, size: 16, color: AppColors.textMuted),
+              Icon(Icons.unfold_more_rounded, size: 16, color: c.textMuted),
           ]),
         ),
       ),
@@ -239,20 +242,21 @@ class _BranchPicker extends ConsumerWidget {
   }
 
   void _showBranchSheet(BuildContext context, WidgetRef ref, BranchSelectorState state) {
+    final c = context.appColors;
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
       builder: (_) => Container(
-        decoration: const BoxDecoration(
-          color: AppColors.cardWhite,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(Spacing.radiusLg)),
+        decoration: BoxDecoration(
+          color: c.card,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(Spacing.radiusLg)),
         ),
         padding: const EdgeInsets.all(Spacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Select Branch', style: AppTextStyles.title),
+            Text('Select Branch', style: AppTextStyles.title.copyWith(color: c.textPrimary)),
             const SizedBox(height: Spacing.md),
             ...state.branches.map((branch) {
               final isSelected = branch.branchId == state.activeBranchId;
@@ -267,10 +271,10 @@ class _BranchPicker extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(
                       horizontal: Spacing.md, vertical: Spacing.sm),
                   decoration: BoxDecoration(
-                    color: isSelected ? AppColors.primarySurface : Colors.transparent,
+                    color: isSelected ? c.brandMuted : Colors.transparent,
                     borderRadius: BorderRadius.circular(Spacing.radiusMd),
                     border: Border.all(
-                      color: isSelected ? AppColors.primaryBorder : AppColors.border,
+                      color: isSelected ? c.brandBorder : c.border,
                     ),
                   ),
                   child: Row(children: [
@@ -281,9 +285,10 @@ class _BranchPicker extends ConsumerWidget {
                           Text(branch.name,
                               style: AppTextStyles.body.copyWith(
                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                color: isSelected ? AppColors.primary : AppColors.textPrimary,
+                                color: isSelected ? AppColors.primary : c.textPrimary,
                               )),
-                          Text(branch.township, style: AppTextStyles.meta),
+                          Text(branch.township,
+                              style: AppTextStyles.meta.copyWith(color: c.textMuted)),
                         ],
                       ),
                     ),
@@ -291,12 +296,12 @@ class _BranchPicker extends ConsumerWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: Spacing.sm, vertical: 2),
                         decoration: BoxDecoration(
-                          color: AppColors.surface1,
+                          color: c.subtle,
                           borderRadius: BorderRadius.circular(Spacing.radiusPill),
                         ),
                         child: Text('Inactive',
                             style: AppTextStyles.eyebrow
-                                .copyWith(color: AppColors.textMuted, fontSize: 9)),
+                                .copyWith(color: c.textMuted, fontSize: 9)),
                       ),
                     if (isSelected) ...[
                       const SizedBox(width: Spacing.sm),
@@ -334,7 +339,8 @@ class _NavTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? (active ? AppColors.primary : AppColors.textSecondary);
+    final ac = context.appColors;
+    final tileColor = color ?? (active ? AppColors.primary : ac.textSecondary);
 
     if (collapsed) {
       return Tooltip(
@@ -347,11 +353,11 @@ class _NavTile extends StatelessWidget {
             width: double.infinity,
             height: 44,
             decoration: BoxDecoration(
-              color: active ? AppColors.primarySurface : Colors.transparent,
+              color: active ? ac.brandMuted : Colors.transparent,
               borderRadius: BorderRadius.circular(Spacing.radiusMd),
-              border: active ? Border.all(color: AppColors.primaryBorder) : null,
+              border: active ? Border.all(color: ac.brandBorder) : null,
             ),
-            child: Icon(icon, size: 20, color: c),
+            child: Icon(icon, size: 20, color: tileColor),
           ),
         ),
       );
@@ -363,16 +369,16 @@ class _NavTile extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 2),
         padding: const EdgeInsets.symmetric(horizontal: Spacing.md, vertical: Spacing.sm),
         decoration: BoxDecoration(
-          color: active ? AppColors.primarySurface : Colors.transparent,
+          color: active ? ac.brandMuted : Colors.transparent,
           borderRadius: BorderRadius.circular(Spacing.radiusMd),
-          border: active ? Border.all(color: AppColors.primaryBorder) : null,
+          border: active ? Border.all(color: ac.brandBorder) : null,
         ),
         child: Row(children: [
-          Icon(icon, size: 18, color: c),
+          Icon(icon, size: 18, color: tileColor),
           const SizedBox(width: Spacing.sm),
           Text(label,
               style: AppTextStyles.caption.copyWith(
-                color: c,
+                color: tileColor,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w500,
               )),
         ]),

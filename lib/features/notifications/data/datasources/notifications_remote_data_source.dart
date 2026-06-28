@@ -5,8 +5,11 @@ class NotificationsRemoteDataSource {
   const NotificationsRemoteDataSource(this._api);
   final ApiClient _api;
 
-  Future<List<NotificationItem>> list() async {
-    final res = await _api.get<dynamic>('/notifications');
+  Future<List<NotificationItem>> list({int page = 1, int limit = 20}) async {
+    final res = await _api.get<dynamic>(
+      '/notifications',
+      queryParameters: {'page': page, 'limit': limit},
+    );
     final raw = res.data;
     final List<dynamic> items;
     if (raw is Map<String, dynamic> && raw['data'] is List) {

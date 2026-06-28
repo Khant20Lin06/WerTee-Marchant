@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/theme/app_colors.dart';
+import '../../../../app/theme/app_colors_ext.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
@@ -30,8 +31,8 @@ class StoreProfileScreen extends ConsumerWidget {
         sidebar: const MerchantSidebar(),
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.storefront_outlined,
-                size: 48, color: AppColors.textMuted),
+            Icon(Icons.storefront_outlined,
+                size: 48, color: context.appColors.textMuted),
             const SizedBox(height: Spacing.md),
             Text(state.errorMessage ?? 'Could not load profile',
                 style: AppTextStyles.body),
@@ -198,23 +199,23 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final c = context.appColors;
     final Color color;
     final Color bg;
     final String label;
     if (profile.isActive) {
-      color = AppColors.success; bg = AppColors.successBg; label = 'Active';
+      color = AppColors.success; bg = c.successBg; label = 'Active';
     } else if (profile.isSuspended) {
-      color = AppColors.danger; bg = AppColors.dangerBg; label = 'Suspended';
+      color = AppColors.danger; bg = c.dangerBg; label = 'Suspended';
     } else {
-      color = AppColors.warning; bg = AppColors.warningBg; label = 'Pending review';
+      color = AppColors.warning; bg = c.warningBg; label = 'Pending review';
     }
-
     return Container(
       padding: const EdgeInsets.all(Spacing.base),
       decoration: BoxDecoration(
-        color: AppColors.cardWhite,
+        color: c.card,
         borderRadius: BorderRadius.circular(Spacing.radiusLg),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: c.border),
       ),
       child: Row(children: [
         Container(
@@ -288,35 +289,37 @@ class _Field extends StatelessWidget {
   final TextInputType? keyboardType;
 
   @override
-  Widget build(BuildContext context) => TextFormField(
-        controller: controller,
-        validator: validator,
-        keyboardType: keyboardType,
-        style: AppTextStyles.body,
-        decoration: InputDecoration(
-          labelText: label,
-          hintText: hint,
-          labelStyle: AppTextStyles.meta,
-          hintStyle: AppTextStyles.meta,
-          filled: true,
-          fillColor: AppColors.cardWhite,
-          contentPadding: const EdgeInsets.symmetric(
-              horizontal: Spacing.md, vertical: Spacing.sm),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            borderSide: const BorderSide(color: AppColors.border),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            borderSide: const BorderSide(color: AppColors.border),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(Spacing.radiusMd),
-            borderSide:
-                const BorderSide(color: AppColors.primary, width: 1.5),
-          ),
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return TextFormField(
+      controller: controller,
+      validator: validator,
+      keyboardType: keyboardType,
+      style: AppTextStyles.body,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        labelStyle: AppTextStyles.meta,
+        hintStyle: AppTextStyles.meta,
+        filled: true,
+        fillColor: c.card,
+        contentPadding: const EdgeInsets.symmetric(
+            horizontal: Spacing.md, vertical: Spacing.sm),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Spacing.radiusMd),
+          borderSide: BorderSide(color: c.border),
         ),
-      );
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Spacing.radiusMd),
+          borderSide: BorderSide(color: c.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(Spacing.radiusMd),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+        ),
+      ),
+    );
+  }
 }
 
 class _ReadOnlyField extends StatelessWidget {
@@ -325,13 +328,15 @@ class _ReadOnlyField extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Container(
         padding: const EdgeInsets.symmetric(
             horizontal: Spacing.md, vertical: Spacing.sm),
         decoration: BoxDecoration(
-          color: AppColors.surface1,
+          color: c.subtle,
           borderRadius: BorderRadius.circular(Spacing.radiusMd),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: c.border),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,6 +347,7 @@ class _ReadOnlyField extends StatelessWidget {
           ],
         ),
       );
+  }
 }
 
 class _Banner extends StatelessWidget {
@@ -350,30 +356,33 @@ class _Banner extends StatelessWidget {
   final bool isError;
 
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(bottom: Spacing.md),
-        padding: const EdgeInsets.all(Spacing.sm),
-        decoration: BoxDecoration(
-          color: isError ? AppColors.dangerBg : AppColors.successBg,
-          borderRadius: BorderRadius.circular(Spacing.radiusMd),
-          border: Border.all(
-              color: (isError ? AppColors.danger : AppColors.success)
-                  .withAlpha(60)),
+  Widget build(BuildContext context) {
+    final c = context.appColors;
+    return Container(
+      margin: const EdgeInsets.only(bottom: Spacing.md),
+      padding: const EdgeInsets.all(Spacing.sm),
+      decoration: BoxDecoration(
+        color: isError ? c.dangerBg : c.successBg,
+        borderRadius: BorderRadius.circular(Spacing.radiusMd),
+        border: Border.all(
+            color: (isError ? AppColors.danger : AppColors.success)
+                .withAlpha(60)),
+      ),
+      child: Row(children: [
+        Icon(
+          isError
+              ? Icons.error_outline_rounded
+              : Icons.check_circle_outline_rounded,
+          size: 14,
+          color: isError ? AppColors.danger : AppColors.success,
         ),
-        child: Row(children: [
-          Icon(
-            isError
-                ? Icons.error_outline_rounded
-                : Icons.check_circle_outline_rounded,
-            size: 14,
-            color: isError ? AppColors.danger : AppColors.success,
-          ),
-          const SizedBox(width: Spacing.xs),
-          Expanded(
-            child: Text(message,
-                style: AppTextStyles.meta.copyWith(
-                    color: isError ? AppColors.danger : AppColors.success)),
-          ),
-        ]),
-      );
+        const SizedBox(width: Spacing.xs),
+        Expanded(
+          child: Text(message,
+              style: AppTextStyles.meta.copyWith(
+                  color: isError ? AppColors.danger : AppColors.success)),
+        ),
+      ]),
+    );
+  }
 }
