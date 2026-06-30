@@ -174,8 +174,12 @@ class _SimpleTopBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.appColors;
     return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        MediaQuery.of(context).padding.top + 12,
+        24,
+        12,
+      ),
       decoration: BoxDecoration(
         color: c.bg,
         border: Border(bottom: BorderSide(color: c.border)),

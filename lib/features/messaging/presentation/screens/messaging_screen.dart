@@ -69,7 +69,7 @@ class _MessagingScreenState extends ConsumerState<MessagingScreen> {
 
 // ── Conversation list ─────────────────────────────────────────────────────────
 
-class _ConversationList extends StatelessWidget {
+class _ConversationList extends ConsumerWidget {
   const _ConversationList({
     required this.state,
     required this.activeId,
@@ -82,41 +82,64 @@ class _ConversationList extends StatelessWidget {
   final Future<void> Function() onRefresh;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.appColors;
+    final hasUnread = state.conversations.any((conv) => conv.unreadCount > 0);
     return Container(
       color: c.card,
       child: Column(children: [
         // Search bar (UI only — filter locally)
         Padding(
-          padding: const EdgeInsets.all(Spacing.md),
-          child: TextField(
-            style: AppTextStyles.body,
-            decoration: InputDecoration(
-              hintText: 'Search…',
-              hintStyle: AppTextStyles.meta,
-              prefixIcon: Icon(Icons.search_rounded,
-                  size: 18, color: c.textMuted),
-              filled: true,
-              fillColor: c.subtle,
-              contentPadding:
-                  const EdgeInsets.symmetric(vertical: Spacing.xs),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                borderSide: BorderSide(color: c.border),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                borderSide: BorderSide(color: c.border),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(Spacing.radiusMd),
-                borderSide:
-                    const BorderSide(color: AppColors.primary, width: 1.5),
+          padding: const EdgeInsets.fromLTRB(
+              Spacing.md, Spacing.md, Spacing.md, 0),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                style: AppTextStyles.body,
+                decoration: InputDecoration(
+                  hintText: 'Search…',
+                  hintStyle: AppTextStyles.meta,
+                  prefixIcon: Icon(Icons.search_rounded,
+                      size: 18, color: c.textMuted),
+                  filled: true,
+                  fillColor: c.subtle,
+                  contentPadding:
+                      const EdgeInsets.symmetric(vertical: Spacing.xs),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Spacing.radiusMd),
+                    borderSide: BorderSide(color: c.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Spacing.radiusMd),
+                    borderSide: BorderSide(color: c.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(Spacing.radiusMd),
+                    borderSide: const BorderSide(
+                        color: AppColors.primary, width: 1.5),
+                  ),
+                ),
               ),
             ),
-          ),
+          ]),
         ),
+        if (hasUnread)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+                Spacing.md, Spacing.xs, Spacing.md, 0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () =>
+                      ref.read(conversationListProvider.notifier).markAllRead(),
+                  child: Text('Mark all read',
+                      style: AppTextStyles.meta
+                          .copyWith(color: AppColors.primary)),
+                ),
+              ],
+            ),
+          ),
         Divider(height: 1, color: c.border),
         Expanded(child: _buildList(c)),
       ]),

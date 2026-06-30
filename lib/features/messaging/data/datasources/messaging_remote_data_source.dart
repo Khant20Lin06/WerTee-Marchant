@@ -26,11 +26,17 @@ class MessagingRemoteDataSource {
       '/merchant/conversations/$conversationId/messages',
     );
     final raw = res.data;
+    // Responses are enveloped as { success, data: {...}, meta } — the
+    // actual ConversationMessageListEntity (with its `messages` key)
+    // lives one level down at `data`, not at the top level.
+    final body = raw is Map<String, dynamic> && raw['data'] is Map<String, dynamic>
+        ? raw['data'] as Map<String, dynamic>
+        : raw;
     List<dynamic> msgs;
-    if (raw is Map<String, dynamic>) {
-      msgs = raw['messages'] as List<dynamic>? ?? [];
-    } else if (raw is List<dynamic>) {
-      msgs = raw;
+    if (body is Map<String, dynamic>) {
+      msgs = body['messages'] as List<dynamic>? ?? [];
+    } else if (body is List<dynamic>) {
+      msgs = body;
     } else {
       msgs = [];
     }
@@ -45,15 +51,24 @@ class MessagingRemoteDataSource {
       '/merchant/conversations/$conversationId/messages',
       data: {'body': body, 'type': 'TEXT'},
     );
-    final data = res.data!;
-    // SentMessageEntity has same fields — map to ChatMessage
+    final raw = res.data;
+    if (raw == null) {
+      throw StateError('Empty response when sending message');
+    }
+    // Responses are enveloped as { success, data: {...}, meta } —
+    // unwrap if present, otherwise assume the flat SentMessageEntity shape.
+    final data = raw['data'] is Map<String, dynamic>
+        ? raw['data'] as Map<String, dynamic>
+        : raw;
     return ChatMessage(
-      messageId: data['messageId'] as String,
-      conversationId: data['conversationId'] as String,
+      messageId: data['messageId'] as String? ?? data['id'] as String? ?? '',
+      conversationId:
+          data['conversationId'] as String? ?? conversationId,
       body: data['body'] as String? ?? body,
       isOwnMessage: true,
       senderDisplayName: null,
-      createdAt: DateTime.parse(data['createdAt'] as String),
+      createdAt: DateTime.tryParse(data['createdAt'] as String? ?? '') ??
+          DateTime.now(),
     );
   }
 

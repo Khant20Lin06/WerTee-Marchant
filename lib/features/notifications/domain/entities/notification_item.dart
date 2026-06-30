@@ -51,7 +51,8 @@ class NotificationItem {
             : null,
         orderId: j['orderId'] as String?,
         orderCode: j['orderCode'] as String?,
-        createdAt: DateTime.parse(j['createdAt'] as String),
+        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ??
+            DateTime.now(),
       );
 
   NotificationItem copyWith({DateTime? readAt}) => NotificationItem(

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/di/providers.dart';
+import '../../../../core/errors/error_mapper.dart';
 import '../../data/datasources/notifications_remote_data_source.dart';
 import '../../domain/entities/notification_item.dart';
 
@@ -14,14 +15,14 @@ class NotificationsState {
     this.isLoading = false,
     this.isLoadingMore = false,
     this.hasMore = false,
-    this.currentPage = 1,
+    this.nextCursor,
     this.errorMessage,
   });
   final List<NotificationItem> items;
   final bool isLoading;
   final bool isLoadingMore;
   final bool hasMore;
-  final int currentPage;
+  final String? nextCursor;
   final String? errorMessage;
 
   static const _pageSize = 20;
@@ -33,16 +34,17 @@ class NotificationsState {
     bool? isLoading,
     bool? isLoadingMore,
     bool? hasMore,
-    int? currentPage,
+    String? nextCursor,
     String? errorMessage,
     bool clearError = false,
+    bool clearCursor = false,
   }) =>
       NotificationsState(
         items: items ?? this.items,
         isLoading: isLoading ?? this.isLoading,
         isLoadingMore: isLoadingMore ?? this.isLoadingMore,
         hasMore: hasMore ?? this.hasMore,
-        currentPage: currentPage ?? this.currentPage,
+        nextCursor: clearCursor ? null : (nextCursor ?? this.nextCursor),
         errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       );
 }
@@ -56,35 +58,41 @@ class NotificationsController
   final NotificationsRemoteDataSource _ds;
 
   Future<void> load() async {
-    state = state.copyWith(isLoading: true, currentPage: 1);
+    state = state.copyWith(isLoading: true, clearCursor: true);
     try {
-      final items = await _ds.list(page: 1, limit: NotificationsState._pageSize);
+      final page = await _ds.list(limit: NotificationsState._pageSize);
       state = state.copyWith(
         isLoading: false,
-        items: items,
-        hasMore: items.length >= NotificationsState._pageSize,
-        currentPage: 1,
+        items: page.items,
+        hasMore: page.hasMore,
+        nextCursor: page.nextCursor,
+        clearCursor: page.nextCursor == null,
         clearError: true,
       );
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
-        errorMessage: 'Failed to load notifications',
+        errorMessage: mapError(e).message,
       );
     }
   }
 
   Future<void> loadMore() async {
-    if (state.isLoadingMore || !state.hasMore) return;
+    if (state.isLoadingMore || !state.hasMore || state.nextCursor == null) {
+      return;
+    }
     state = state.copyWith(isLoadingMore: true);
     try {
-      final nextPage = state.currentPage + 1;
-      final more = await _ds.list(page: nextPage, limit: NotificationsState._pageSize);
+      final page = await _ds.list(
+        cursor: state.nextCursor,
+        limit: NotificationsState._pageSize,
+      );
       state = state.copyWith(
-        items: [...state.items, ...more],
+        items: [...state.items, ...page.items],
         isLoadingMore: false,
-        hasMore: more.length >= NotificationsState._pageSize,
-        currentPage: nextPage,
+        hasMore: page.hasMore,
+        nextCursor: page.nextCursor,
+        clearCursor: page.nextCursor == null,
       );
     } catch (_) {
       state = state.copyWith(isLoadingMore: false);

@@ -6,12 +6,12 @@ const _kThemeKey = 'wt_theme';
 
 class ThemeModeNotifier extends Notifier<ThemeMode> {
   @override
-  ThemeMode build() => ThemeMode.dark; // dark by default until prefs load
+  ThemeMode build() => ThemeMode.light; // light by default until prefs load
 
   /// Called once from App after SharedPreferences is ready.
   void init(SharedPreferences prefs) {
     final stored = prefs.getString(_kThemeKey);
-    state = stored == 'light' ? ThemeMode.light : ThemeMode.dark;
+    state = stored == 'dark' ? ThemeMode.dark : ThemeMode.light;
   }
 
   Future<void> toggle(SharedPreferences prefs) async {

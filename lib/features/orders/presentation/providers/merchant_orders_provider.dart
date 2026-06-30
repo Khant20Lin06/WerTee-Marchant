@@ -122,14 +122,13 @@ class MerchantOrdersController extends StateNotifier<OrderListState> {
   StreamSubscription<String>? _socketSub;
 
   Future<void> _connectSocket() async {
-    final token = await _tokenStorage.getAccessToken();
-    if (token == null || token.isEmpty || !mounted) return;
+    if (!mounted) return;
 
     _socketService = OrderSocketService(
       wsBaseUrl: _wsBaseUrl,
-      accessToken: token,
+      tokenProvider: _tokenStorage.getAccessToken,
     );
-    _socketService!.connect();
+    await _socketService!.connect();
 
     _socketSub = _socketService!.orderUpdates.listen((_) {
       if (mounted) _silentLoad();

@@ -84,6 +84,32 @@ class ConversationListController
     }
   }
 
+  /// Marks every unread conversation as read. The backend marks a whole
+  /// conversation read up through whichever message ID is passed, so one
+  /// call per conversation (targeting its last message) is sufficient.
+  Future<void> markAllRead() async {
+    final targets = state.conversations
+        .where((c) => c.unreadCount > 0 && c.lastMessageId != null)
+        .toList();
+    if (targets.isEmpty) return;
+
+    state = state.copyWith(
+      conversations: state.conversations
+          .map((c) => targets.any((t) => t.conversationId == c.conversationId)
+              ? c.copyWithUnreadCount(0)
+              : c)
+          .toList(),
+    );
+
+    try {
+      await Future.wait(targets.map(
+        (c) => _ds.markRead(c.lastMessageId!).catchError((_) {}),
+      ));
+    } finally {
+      await load();
+    }
+  }
+
   @override
   void dispose() {
     _convSub?.cancel();
@@ -170,6 +196,15 @@ class ChatController extends StateNotifier<ChatState> {
         errorMessage: mapError(e).message,
       );
     }
+  }
+
+  /// Marks the whole conversation read — the backend marks every message
+  /// up through the given ID, so targeting the latest loaded message is
+  /// enough to clear unread state for this conversation.
+  Future<void> markAllRead() async {
+    if (state.messages.isEmpty) return;
+    final lastMessageId = state.messages.last.messageId;
+    await _ds.markRead(lastMessageId).catchError((_) {});
   }
 
   Future<void> _silentPoll() async {

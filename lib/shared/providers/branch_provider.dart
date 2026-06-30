@@ -38,6 +38,8 @@ class Branch {
     required this.township,
     required this.status,
     this.operatingHours,
+    this.averageRating,
+    this.reviewCount = 0,
   });
 
   final String branchId;
@@ -45,6 +47,8 @@ class Branch {
   final String township;
   final String status;
   final WeekSchedule? operatingHours;
+  final double? averageRating;
+  final int reviewCount;
 
   bool get isActive => status.toUpperCase() == 'ACTIVE';
 
@@ -62,6 +66,8 @@ class Branch {
       township: j['township'] as String? ?? '',
       status: j['status'] as String? ?? '',
       operatingHours: hours,
+      averageRating: (j['averageRating'] as num?)?.toDouble(),
+      reviewCount: j['reviewCount'] as int? ?? 0,
     );
   }
 }

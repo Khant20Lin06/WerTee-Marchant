@@ -16,21 +16,21 @@ class Env {
           // Android emulator → 10.0.2.2:3000
           // Physical device on same LAN → 172.26.5.106:3000
           apiBaseUrl: 'http://10.0.2.2:3000/api/v1',
-          wsBaseUrl: 'ws://10.0.2.2:3000',
+          wsBaseUrl: 'http://10.0.2.2:3000',
           enableDebugLogs: true,
         );
       case AppFlavor.staging:
         return const Env(
           flavor: AppFlavor.staging,
           apiBaseUrl: 'https://staging-api.example.com',
-          wsBaseUrl: 'wss://staging-api.example.com',
+          wsBaseUrl: 'https://staging-api.example.com',
           enableDebugLogs: true,
         );
       case AppFlavor.prod:
         return const Env(
           flavor: AppFlavor.prod,
           apiBaseUrl: 'https://api.example.com',
-          wsBaseUrl: 'wss://api.example.com',
+          wsBaseUrl: 'https://api.example.com',
           enableDebugLogs: false,
         );
     }

@@ -10,6 +10,7 @@ import '../../../../app/theme/app_text_styles.dart';
 import '../../../../app/theme/spacing.dart';
 import '../../../../app/theme/theme_provider.dart';
 import '../../../../core/responsive/responsive_scaffold.dart';
+import '../../../../shared/providers/branch_provider.dart';
 import '../../../../shared/widgets/merchant_sidebar.dart';
 import '../../../auth/presentation/providers/auth_controller.dart';
 import '../providers/settings_provider.dart';
@@ -31,6 +32,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final notifier = ref.read(settingsControllerProvider.notifier);
     final themeMode = ref.watch(themeModeProvider);
     final isDark    = themeMode == ThemeMode.dark;
+    final activeBranch = ref.watch(branchSelectorProvider).activeBranch;
 
     return ResponsiveScaffold(
       title: 'Settings',
@@ -41,7 +43,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _ProfileCard(name: name, c: c),
+            _ProfileCard(
+              name: name,
+              c: c,
+              averageRating: activeBranch?.averageRating,
+              reviewCount: activeBranch?.reviewCount ?? 0,
+            ),
             const SizedBox(height: Spacing.base),
 
             // ── Store settings ──────────────────────────────────────────────
@@ -269,9 +276,16 @@ class _ThemeToggleTile extends ConsumerWidget {
 // ── Sub-widgets ───────────────────────────────────────────────────────────────
 
 class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.name, required this.c});
+  const _ProfileCard({
+    required this.name,
+    required this.c,
+    this.averageRating,
+    this.reviewCount = 0,
+  });
   final String name;
   final AppColorSet c;
+  final double? averageRating;
+  final int reviewCount;
 
   @override
   Widget build(BuildContext context) {
@@ -303,6 +317,21 @@ class _ProfileCard extends StatelessWidget {
                 style: AppTextStyles.cardTitle.copyWith(color: c.textPrimary)),
             Text('Merchant Account',
                 style: AppTextStyles.meta.copyWith(color: c.brand)),
+            const SizedBox(height: 4),
+            Row(children: [
+              Icon(Icons.star_rounded,
+                  size: 15,
+                  color: averageRating != null
+                      ? const Color(0xFFFFB020)
+                      : c.textMuted),
+              const SizedBox(width: 2),
+              Text(
+                averageRating != null
+                    ? '${averageRating!.toStringAsFixed(1)} ($reviewCount ${reviewCount == 1 ? 'review' : 'reviews'})'
+                    : 'No ratings yet',
+                style: AppTextStyles.meta.copyWith(color: c.textMuted),
+              ),
+            ]),
           ]),
         ),
         GestureDetector(

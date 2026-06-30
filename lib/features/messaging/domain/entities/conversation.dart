@@ -7,6 +7,7 @@ class Conversation {
     this.title,
     this.preview,
     required this.unreadCount,
+    this.lastMessageId,
     this.lastMessageAt,
     required this.updatedAt,
   });
@@ -18,10 +19,24 @@ class Conversation {
   final String? title;
   final String? preview;
   final int unreadCount;
+  final String? lastMessageId;
   final DateTime? lastMessageAt;
   final DateTime updatedAt;
 
   String get displayTitle => title ?? 'Order $orderCode';
+
+  Conversation copyWithUnreadCount(int unreadCount) => Conversation(
+        conversationId: conversationId,
+        orderId: orderId,
+        orderCode: orderCode,
+        type: type,
+        title: title,
+        preview: preview,
+        unreadCount: unreadCount,
+        lastMessageId: lastMessageId,
+        lastMessageAt: lastMessageAt,
+        updatedAt: updatedAt,
+      );
 
   static Conversation fromJson(Map<String, dynamic> j) => Conversation(
         conversationId: j['id'] as String? ?? j['conversationId'] as String? ?? '',
@@ -31,10 +46,12 @@ class Conversation {
         title: j['title'] as String?,
         preview: (j['preview'] as Map<String, dynamic>?)?['body'] as String?,
         unreadCount: j['unreadCount'] as int? ?? 0,
+        lastMessageId: j['lastMessageId'] as String?,
         lastMessageAt: j['lastMessageAt'] != null
             ? DateTime.tryParse(j['lastMessageAt'] as String)
             : null,
-        updatedAt: DateTime.parse(j['updatedAt'] as String),
+        updatedAt: DateTime.tryParse(j['updatedAt'] as String? ?? '') ??
+            DateTime.now(),
       );
 }
 
@@ -65,7 +82,8 @@ class ChatMessage {
         body: j['body'] as String? ?? '',
         isOwnMessage: j['isOwnMessage'] as bool? ?? false,
         senderDisplayName: j['senderDisplayName'] as String?,
-        createdAt: DateTime.parse(j['createdAt'] as String),
+        createdAt: DateTime.tryParse(j['createdAt'] as String? ?? '') ??
+            DateTime.now(),
         deletedAt: j['deletedAt'] != null
             ? DateTime.tryParse(j['deletedAt'] as String)
             : null,
